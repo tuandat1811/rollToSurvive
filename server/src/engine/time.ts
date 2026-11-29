@@ -239,6 +239,7 @@ function dayStart(ctx: Ctx) {
     ['tense', prev === 'tense' ? 5 : 25],
   ]) ?? 'normal');
   s.world.notableToday = 0;
+  s.world.timeCardsToday = 0;
   delete s.flags.readSkyDay;
 
   const changes = ctx.capture(() => {

@@ -3,6 +3,7 @@
 // valid ID, so designers never have to guess.
 import ExcelJS from 'exceljs';
 import { ACTIONS, CODE_ACTION_IDS, GROUP_NAMES } from '../../src/content/actions.js';
+import { CARD_RULES } from '../../src/content/cardRules.js';
 import { CONSEQUENCE_LIST } from '../../src/content/consequences.js';
 import { CONSEQUENCE_PARAMS } from '../../src/content/consequence-params.js';
 import { CONDITIONS } from '../../src/content/conditions.js';
@@ -78,6 +79,11 @@ const README: [string, string][] = [
   ['Trọng số', 'Độ thường gặp khi Director chọn ngẫu nhiên (1 = bình thường, 3 = hay gặp). Để 0/trống: chỉ xảy ra khi được hẹn bằng schedule_event.'],
   ['Một lần / Đáng chú ý / Hồi phục', 'Ghi x để bật. Hồi phục: được ưu tiên sau chuỗi xui. Đáng chú ý: tính vào giới hạn ~2 sự kiện lớn mỗi ngày.'],
   ['Vì sao', 'Bắt buộc với sự kiện rủi ro ≥ 2 không có lựa chọn: giải thích vì sao chuyện này xảy ra với người chơi.'],
+  ['', ''],
+  ['Luật Event Card', 'Thẻ ĐẦY ĐỦ = rủi ro ≥ 2 hoặc loại escape: là điểm quyết định thật sự (nhiều lựa chọn, tung D20, kết quả theo mức, hậu quả lâu dài). Còn lại là thẻ NHẸ: thông báo, hoặc 1–2 lựa chọn nhanh.'],
+  ['', `Mọi thẻ có lựa chọn: ít nhất một lựa chọn 0 buổi · tối đa ${CARD_RULES.maxChoices} lựa chọn · hai lựa chọn tung xúc xắc không được giống hệt nhau về số buổi và độ khó — mỗi lựa chọn nên đánh đổi một thứ khác (thời gian, vật liệu, rủi ro, vị trí).`],
+  ['', `Thẻ nhẹ: tối đa ${CARD_RULES.light.maxRolls} lựa chọn tung xúc xắc và ${CARD_RULES.light.maxSlotChoices} lựa chọn tốn buổi. Mỗi ngày chỉ ${CARD_RULES.timeCardsPerDay} thẻ ngẫu nhiên được hỏi tới thời gian của người chơi (sự kiện đã báo trước như bão thì không bị giới hạn).`],
+  ['', 'Chỉ viết riêng những mức kết quả thật sự khác nhau — mức bỏ trống sẽ dùng mức gần nhất (xem "Outcomes — Mức kết quả").'],
   ['', ''],
   ['Outcomes — Thuộc về', '<id hành động>  ·  event:<id sự kiện> (kết quả bị động, áp dụng ngay khi sự kiện xuất hiện)  ·  <id sự kiện>:<id lựa chọn>'],
   ['Outcomes — Mức kết quả', 'crit_success, success, partial, failure, crit_failure, always (luôn áp dụng). Bỏ trống một mức: Vang dội dùng như Thành công; Thảm hại và Một phần dùng như Thất bại.'],

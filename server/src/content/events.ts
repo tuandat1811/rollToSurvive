@@ -17,6 +17,8 @@ import { BATCH01_EVENTS } from './events-batch01.js';
 import { DATA_EVENTS } from './data/loader.js';
 import { con } from '../engine/consequence.js';
 import { ITEMS } from './items.js';
+import type { CardTier } from './cardRules.js';
+import { actionChoice } from './cardActions.js';
 
 export type EventTrigger = 'day_start' | 'slot_start' | 'night' | 'after_action';
 export type EventCategory =
@@ -36,6 +38,8 @@ export interface EventChoice {
   /** consumed when the choice is committed */
   materials?: { id: string; qty: number }[];
   resolve: (ctx: Ctx, tier: Tier, data?: Record<string, unknown>) => void;
+  /** shortcut to this board action (same check, costs and outcome) — see cardActions.ts */
+  action?: string;
 }
 
 export interface EventDef {
@@ -66,7 +70,12 @@ export interface EventDef {
   passive?: (ctx: Ctx, data?: Record<string, unknown>) => string | void;
   choices?: (s: GameState, data?: Record<string, unknown>) => EventChoice[];
   journal?: boolean | string;
+  /** Event Card tier (cardRules.ts); defaults to full for risk ≥ 2 and escape cards */
+  card?: CardTier;
 }
+
+/** share of each food stack in an uncovered camp store that a storm spoils */
+export const STORM_SOAK = 0.3;
 
 /** shelter at this region was reinforced against today's / tonight's weather */
 export const reinforced = (s: GameState, region: string) => s.baseRegion === region && Number(s.flags.reinforcedUntil ?? 0) >= s.day;
@@ -204,11 +213,21 @@ const list: EventDef[] = [
     cooldownDays: 1,
     forced: (s) => s.slot >= 2 && s.world.tomorrow === 'storm',
     cause: () => 'Điềm báo: ngày mai bão đổ bộ',
-    text: () =>
-      'Chân trời tối sầm lại. Sóng bạc đầu đánh mạnh vào bờ, chim biển bay vội vào đất liền. Ngày mai bão sẽ đổ bộ!\n\nHãy về nơi trú ẩn, cất đồ vào kho và chuẩn bị: “Gia cố nơi trú ẩn”, “Tích trữ củi khô” (nhóm Căn cứ).',
+    text: (s) =>
+      `Chân trời tối sầm lại. Sóng bạc đầu đánh mạnh vào bờ, chim biển bay vội vào đất liền. Ngày mai bão sẽ đổ bộ!\n\nBão sẽ quật công trình, làm ướt kho thức ăn và có thể chặn đường.${
+        s.baseRegion && s.location !== s.baseRegion ? ' Bạn đang ở xa căn cứ — muốn chuẩn bị thì phải quay về trước.' : ''
+      }`,
     passive: (ctx) => {
       ctx.s.world.forecastUntil = Math.max(ctx.s.world.forecastUntil, ctx.s.day + 1);
     },
+    // reference Event Card: each choice is a shortcut to the board action of the same
+    // name (same check, costs and outcome) — they stay on the board after the card too
+    choices: (s) => [
+      actionChoice(s, 'reinforce_shelter', { label: 'Gia cố nơi trú ẩn', icon: '🪵', whyNot: 'Chỉ làm được ở căn cứ có lều hoặc chòi' }),
+      actionChoice(s, 'cover_storage', { label: 'Che chắn kho đồ', icon: '🍃', whyNot: 'Chỉ làm được ở căn cứ, khi kho có thức ăn' }),
+      actionChoice(s, 'stockpile_wood', { label: 'Tích trữ củi khô', icon: '🔥', whyNot: 'Chỉ làm được ở căn cứ có mái che' }),
+      ignore('Không chuẩn bị', 'Bạn quyết định không chuẩn bị gì — và chấp nhận những gì cơn bão mang tới.'),
+    ],
     journal: 'Nhận thấy dấu hiệu bão sắp đổ bộ.',
   },
   {
@@ -252,6 +271,26 @@ const list: EventDef[] = [
           s.traps = s.traps.filter((x) => x !== t);
           ctx.change('loss', `Bẫy ở ${regionName(t.region)} bị cuốn mất`);
         }
+      }
+      // the storm soaks a camp store that was not covered
+      if (s.baseRegion) {
+        const covered = Number(s.flags.storageCoveredUntil ?? 0) >= s.day;
+        const half = covered && !!s.flags.storageCoverHalf;
+        if (!covered || half) {
+          const frac = (half ? STORM_SOAK / 2 : STORM_SOAK) * (shelterAt(s, s.baseRegion) === 'hut' ? 0.5 : 1);
+          let lost = 0;
+          for (const it of s.storage.filter((x) => ITEMS[x.id]?.kind === 'food')) {
+            const n = Math.min(it.qty, ctx.rng.round(it.qty * frac));
+            if (n > 0) {
+              ctx.removeItem(it.id, n, 'storage', true);
+              lost += n;
+            }
+          }
+          if (lost) {
+            ctx.change('loss', `🌧️ Nước bão tràn vào kho: ${lost} phần thức ăn bị ướt và hỏng`);
+            lines.push(half ? 'Lớp che tạm bợ chỉ cứu được một phần kho.' : 'Kho không được che chắn — thức ăn dự trữ bị ướt.');
+          }
+        } else if (s.storage.some((x) => ITEMS[x.id]?.kind === 'food')) lines.push('Kho được che chắn kỹ, thức ăn vẫn khô ráo.');
       }
       if (ctx.rng.chance(0.45)) con(ctx, 'route_blocked', { route: 'random', cause: 'Bão quật đổ cây' });
       con(ctx, 'schedule_event', { event: 'storm_debris', slots: 4 });
@@ -612,12 +651,15 @@ const list: EventDef[] = [
     text: (s) =>
       Number(s.flags.campGuarded ?? 0) >= s.day
         ? 'Nửa đêm, lợn rừng lại mò tới kho — nhưng kho đã được chằng buộc chắc chắn. Nó ủi quanh một lúc rồi bỏ đi tay không.'
+        : s.location === s.baseRegion && Number(s.flags.campWatch ?? 0) === s.day
+        ? 'Bạn ngồi canh bên ánh đuốc. Nửa đêm, một con lợn rừng ló ra khỏi bụi — thấy lửa, nó khịt mũi rồi bỏ chạy.'
         : s.location === s.baseRegion
         ? 'Nửa đêm, tiếng sột soạt đánh thức bạn. Một con lợn rừng đang lục kho thức ăn! Bạn vung đuốc xua nó đi kịp lúc.'
         : 'Trong lúc bạn vắng mặt, thú rừng đã mò vào căn cứ và lục tung kho thức ăn.',
     passive: (ctx) => {
       const s = ctx.s;
       if (Number(s.flags.campGuarded ?? 0) >= s.day) return;
+      if (s.location === s.baseRegion && Number(s.flags.campWatch ?? 0) === s.day) return;
       const rack = hasStructure(s, 'storage_rack', s.baseRegion!);
       const present = s.location === s.baseRegion;
       const frac = (present ? 0.2 : 0.55) * (rack ? 0.5 : 1);

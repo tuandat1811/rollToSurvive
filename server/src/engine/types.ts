@@ -231,6 +231,8 @@ export interface GameState {
     forecastUntil: number; // last day whose weather the player knows
     pacing: Pacing;
     notableToday: number;
+    /** random cards today whose choices cost time slots (Event Card budget) */
+    timeCardsToday?: number;
     ships: number[]; // absolute slots of upcoming ship passes
     shipGap?: [number, number]; // days between ships (island trait); default from balance
     shipKnown: boolean;

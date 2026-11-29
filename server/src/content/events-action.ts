@@ -58,19 +58,14 @@ export const ACTION_EVENTS: EventDef[] = [
         label: 'Quan sát mạch đá',
         icon: '🔍',
         desc: 'Xem hòn đá từ đâu lăn xuống — có thể còn cả một mạch đá như vậy.',
+        // light card: the slow way is the sure way — a whole slot instead of a roll
         slots: 1,
-        check: { label: 'Quan sát mạch đá', attr: 'INT', skill: 'survival', dc: 12, outdoor: true },
-        resolve: (ctx, tier) => {
-          if (isSuccess(tier)) {
-            ctx.say('Lần theo vệt đá, bạn tìm được chỗ mạch đá lửa lộ ra trên vách.');
-            con(ctx, 'gain_item', { item: 'flint', qty: 2 });
-            con(ctx, 'gain_xp', { skill: 'crafting', amount: 8 });
-            if (!found(ctx.s, 'river', 'flint_bed') && ctx.s.regions.river.explorePool.includes('loc:flint_bed'))
-              con(ctx, 'discover_location', { loc: 'flint_bed' });
-          } else {
-            ctx.say('Bạn mất cả buổi mà không tìm ra hòn đá từ đâu tới. Ít nhất nó vẫn dùng được.');
-            con(ctx, 'gain_item', { item: 'flint', qty: 1 });
-          }
+        resolve: (ctx) => {
+          ctx.say('Lần theo vệt đá, bạn tìm được chỗ mạch đá lửa lộ ra trên vách.');
+          con(ctx, 'gain_item', { item: 'flint', qty: 2 });
+          con(ctx, 'gain_xp', { skill: 'crafting', amount: 8 });
+          if (!found(ctx.s, 'river', 'flint_bed') && ctx.s.regions.river.explorePool.includes('loc:flint_bed'))
+            con(ctx, 'discover_location', { loc: 'flint_bed' });
         },
       },
       ignore(),

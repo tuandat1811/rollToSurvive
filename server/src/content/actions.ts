@@ -1336,6 +1336,36 @@ const actions: ActionDef[] = [
     },
   },
   {
+    id: 'cover_storage',
+    group: 'base',
+    icon: k('🍃'),
+    name: k('Che chắn kho đồ'),
+    desc: k('Phủ lá cọ, chèn đá quanh kho để mưa bão không làm ướt và thối thức ăn dự trữ. Che kịp trước bão thì kho an toàn tới hết ngày mai.'),
+    hint: k('Giữ thức ăn trong kho khô ráo qua cơn bão'),
+    energy: k(4),
+    visible: (s) => s.baseRegion === here(s) && s.storage.some((x) => ITEMS[x.id]?.kind === 'food'),
+    reqs: (s) => [{ label: 'Kho chưa được che chắn', met: Number(s.flags.storageCoveredUntil ?? 0) < s.day + 1 }],
+    materials: k([{ id: 'palm', qty: 2 }]),
+    check: k({ label: 'Che chắn kho', attr: 'INT', skill: 'survival', dc: 10, crit: 'safe' }),
+    priority: (s) => (forecastBad(s) ? 80 : 4),
+    resolve: (ctx, tier) => {
+      if (tier === 'failure') {
+        ctx.say('Gió giật tung lớp lá cọ ngay khi bạn vừa phủ xong. Kho vẫn hở.');
+        return;
+      }
+      ctx.flag('storageCoveredUntil', ctx.s.day + 1);
+      if (tier === 'partial') {
+        ctx.flag('storageCoverHalf', true);
+        ctx.say('Lớp che tạm bợ — chỉ giữ khô được một phần kho.');
+        ctx.change('good', '🍃 Kho được che một phần (đỡ một nửa thiệt hại do bão)');
+      } else {
+        delete ctx.s.flags.storageCoverHalf;
+        ctx.say('Kho được phủ kín, chèn đá chắc chắn. Mưa bão không lọt vào được.');
+        ctx.change('good', '🍃 Kho được che chắn tới hết ngày mai');
+      }
+    },
+  },
+  {
     id: 'stockpile_wood',
     group: 'base',
     icon: k('🔥'),

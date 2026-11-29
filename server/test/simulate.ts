@@ -63,7 +63,11 @@ function step(s: GameState, rng: Rng): GameState {
     const best = ok
       .map((c) => [c, c.check ? c.check.odds.success + c.check.odds.crit_success : 0.5] as const)
       .sort((a, b) => b[1] - a[1])[0];
-    return chooseEvent(s, (best ?? [ok[0]])[0].id).state;
+    const chosen = (best ?? [ok[0]])[0];
+    cards.shown++;
+    if (view.pending.choices.some((c) => c.slots > 0)) cards.askedTime++;
+    cards.slotsSpent += chosen.slots;
+    return chooseEvent(s, chosen.id).state;
   }
   if (view.escape) {
     const p = view.escape.check.odds.success + view.escape.check.odds.crit_success;
@@ -108,6 +112,8 @@ function step(s: GameState, rng: Rng): GameState {
 const results: { status: string; day: number; ending?: string; cause?: string }[] = [];
 const sourceCount: Record<string, number> = {};
 const eventCount: Record<string, number> = {};
+/** Event Card load: cards shown, cards asking for time, slots spent on card choices, slots played */
+const cards = { shown: 0, askedTime: 0, slotsSpent: 0, slotsPlayed: 0 };
 const conCount: Record<string, number> = {};
 let errors = 0;
 const t0 = Date.now();
@@ -125,6 +131,7 @@ for (let i = 0; i < RUNS; i++) {
     if (errors <= 5) console.error(`run ${i} day ${s.day}:`, (e as Error).message);
   }
   results.push({ status: s.status, day: s.day, ending: s.ending?.kind, cause: s.stats.lastDamage });
+  cards.slotsPlayed += (s.day - 1) * 4 + s.slot;
   for (const h of s.history) {
     const src = EVENT_META[h.id]?.source ?? '?';
     sourceCount[src] = (sourceCount[src] ?? 0) + 1;
@@ -145,6 +152,10 @@ if (days.length) console.log(`death day: min ${days[0]}, median ${days[Math.floo
 const wins = results.filter((r) => r.status === 'victory').map((r) => r.day).sort((a, b) => a - b);
 if (wins.length) console.log(`victory day: min ${wins[0]}, median ${wins[Math.floor(wins.length / 2)]}, max ${wins[wins.length - 1]}`);
 console.log('events by source (per run):', Object.fromEntries(Object.entries(sourceCount).map(([k, v]) => [k, +(v / RUNS).toFixed(2)])));
+const daysPlayed = cards.slotsPlayed / 4;
+console.log(
+  `event cards: ${(cards.shown / daysPlayed).toFixed(2)}/day (asking for time: ${(cards.askedTime / daysPlayed).toFixed(2)}/day) · slots spent on card choices: ${((cards.slotsSpent / cards.slotsPlayed) * 100).toFixed(1)}%`,
+);
 // SIM_EVENTS=a,b,c prints how often those events fired
 if (process.env.SIM_EVENTS) console.log('watched events (total):', Object.fromEntries(process.env.SIM_EVENTS.split(',').map((id) => [id, eventCount[id] ?? 0])));
 console.log('distinct consequences used:', Object.keys(conCount).length, '· top:', Object.entries(conCount).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k}×${v}`).join(' '));

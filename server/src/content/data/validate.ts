@@ -3,6 +3,7 @@
 import { ACTION_CATEGORY_NAMES, ACTION_META, EVENT_META, type ActionCategory } from '../meta.js';
 import { PACK } from './pack.js';
 import { CODE_ACTION_IDS, GROUP_NAMES } from '../actions.js';
+import { cardProblems } from '../cardRules.js';
 import { CONSEQUENCES, CONSEQUENCE_LIST } from '../consequences.js';
 import { CONSEQUENCE_PARAMS } from '../consequence-params.js';
 import { CONDITIONS } from '../conditions.js';
@@ -162,6 +163,9 @@ export function validatePack(pack: ContentPack, existingCodes: Set<string> = new
     if (!choices.length && !passive.length) errors.push(`${where}: không có lựa chọn và cũng không có kết quả bị động (event:${e.id})`);
     // meaningful risk (Phase 2 rule)
     if (Number(e.risk) >= 2 && !choices.length && !e.cause) errors.push(`${where}: rủi ro ≥ 2 cần có lựa chọn hoặc cột "Vì sao"`);
+    // Event Card rules (cardRules.ts): a free choice, few choices, light cards stay light
+    const shapes = choices.map((c) => ({ id: c.id, slots: Number(c.slots) || 0, check: c.attr ? { attr: c.attr, dc: Number(c.dc || 0) } : null }));
+    for (const p of cardProblems({ risk: Number(e.risk), category: e.category }, shapes)) errors.push(`${where}: ${p}`);
     if (Number(e.weight || 0) <= 0 && e.source !== 'persistent') warnings.push(`${where}: trọng số 0 — chỉ xảy ra khi được hẹn (schedule_event)`);
   }
 

@@ -297,12 +297,19 @@ describe('event director: anti-repetition and chains', () => {
 
   it('marks event choices unavailable when their materials are missing', () => {
     const s = fresh();
-    s.location = 'jungle';
+    s.baseRegion = 'coast';
+    s.storage.push({ id: 'fish_smoked', qty: 3 });
+    s.inventory = s.inventory.filter((x) => x.id !== 'fiber');
     s.history.push({ id: 'boar_tracks_camp', at: 0 });
     s.pending = { uid: 1, eventId: 'boar_tracks_camp' };
+    // "fortify" is the board's secure-storage action: it needs fiber
     const fortify = buildView('x', s).pending!.choices.find((c) => c.id === 'fortify')!;
     expect(fortify.available).toBe(false);
-    expect(fortify.reasons.some((r) => r.includes('Gỗ'))).toBe(true);
+    expect(fortify.reasons.some((r) => r.includes('Sợi'))).toBe(true);
+    // away from camp it is shown locked with the reason
+    s.location = 'jungle';
+    const away = buildView('x', s).pending!.choices.find((c) => c.id === 'fortify')!;
+    expect(away.reasons[0]).toMatch(/căn cứ/);
   });
 
   it('chain: a follow-up waits for the right place instead of firing out of context', () => {

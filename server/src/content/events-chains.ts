@@ -6,6 +6,7 @@ import type { GameState, Tier } from '../engine/types.js';
 import type { EventChoice, EventDef } from './events.js';
 import { ITEMS } from './items.js';
 import { con } from '../engine/consequence.js';
+import { actionChoice } from './cardActions.js';
 
 const ignore = (label: string, text: string, after?: (ctx: Ctx) => void): EventChoice => ({
   id: 'ignore',
@@ -153,28 +154,7 @@ export const CHAIN_EVENTS: EventDef[] = [
     text: (s) =>
       `${s.baseRegion ? 'Quanh căn cứ' : 'Quanh chỗ bạn nghỉ'} chi chít dấu chân lợn rừng, đất bị cày xới. Con lợn bị thương hôm trước — giờ nó đói và liều lĩnh.`,
     choices: (s) => [
-      {
-        id: 'fortify',
-        label: 'Rào chắn quanh kho',
-        icon: '🚧',
-        desc: 'Tốn 3 gỗ, 2 sợi dây leo và một buổi.',
-        slots: 1,
-        energy: 10,
-        materials: [
-          { id: 'wood', qty: 3 },
-          { id: 'fiber', qty: 2 },
-        ],
-        check: { label: 'Dựng rào tạm', attr: 'STR', skill: 'crafting', dc: 10, crit: 'safe' },
-        resolve: (ctx, tier) => {
-          if (isSuccess(tier) || tier === 'partial') {
-            con(ctx, 'camp_guarded', { days: 4 });
-            ctx.say('Hàng rào tạm đủ chắc để một con lợn đói phải bỏ cuộc.');
-          } else {
-            ctx.say('Rào chắn ọp ẹp, chắc không cản được gì.');
-            ctx.schedule('boar_night_raid', 2);
-          }
-        },
-      },
+      actionChoice(s, 'secure_storage', { id: 'fortify', label: 'Chằng buộc kho', icon: '🪢', whyNot: 'Chỉ làm được ở căn cứ khi kho có thức ăn' }),
       {
         id: 'trap',
         label: 'Đặt bẫy trên lối mòn',
@@ -436,6 +416,7 @@ export const CHAIN_EVENTS: EventDef[] = [
     risk: 1,
     trigger: 'slot_start',
     eligible: (s) => s.location === 'coast',
+    card: 'full', // a moral choice worth the player's time, not a notice
     text: () => 'Sóng đánh dạt xác chú cá heo hôm trước lên bãi cát. Chim biển đã bắt đầu sà xuống.',
     choices: () => [
       {
@@ -464,6 +445,13 @@ export const CHAIN_EVENTS: EventDef[] = [
           ctx.removeCondition('shaken', true);
           ctx.addCondition('determined', 1, 4);
         },
+      },
+      {
+        id: 'leave',
+        label: 'Để thủy triều mang đi',
+        icon: '🌊',
+        slots: 0,
+        resolve: (ctx) => ctx.say('Bạn đứng nhìn một lúc rồi quay đi. Thủy triều sẽ lo phần còn lại.'),
       },
     ],
   },

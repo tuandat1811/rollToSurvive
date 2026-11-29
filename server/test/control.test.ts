@@ -115,11 +115,11 @@ describe('foreshadowing', () => {
     expect(damage(true)).toBeLessThanOrEqual(11);
   });
 
-  it('the storm warning names the preparation actions', () => {
+  it('the storm warning offers the preparation actions as choices', () => {
     const s = withBase(fresh());
     s.world.tomorrow = 'storm';
     s.world.forecastUntil = s.day + 1;
-    expect(EVENTS.storm_warning.text(s)).toContain('Gia cố nơi trú ẩn');
+    expect(EVENTS.storm_warning.choices!(s).map((c) => c.label)).toContain('Gia cố nơi trú ẩn');
     const a = buildView('t', s).actions.find((x) => x.key === 'reinforce_shelter')!;
     expect(a).toBeDefined();
     expect(a.priority).toBeGreaterThan(50);

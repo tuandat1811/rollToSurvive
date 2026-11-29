@@ -5,8 +5,10 @@ import { AFTER_ACTION_CHANCE, FAMILY_COOLDOWN_DAYS, MISFORTUNE, NOVELTY, PACING_
 import { EVENT_META, RARITY_WEIGHT } from '../content/meta.js';
 import { type Bag, grantBag } from '../content/expeditions.js';
 import { campTutorial } from '../content/tutorial.js';
+import { CARD_RULES } from '../content/cardRules.js';
 import { traitEventMult } from '../content/traits.js';
 import type { Ctx } from './ctx.js';
+import type { GameState } from './types.js';
 
 /**
  * Event Director: picks events from trigger context (time, region, world state,
@@ -50,7 +52,7 @@ export function runTrigger(ctx: Ctx, trigger: EventTrigger) {
   if (s.day === 1 && s.slot === 0) p = 0; // let the player get their bearings
   if (!ctx.rng.chance(p)) return;
   const pool = Object.values(EVENTS)
-    .filter((d) => d.trigger === trigger && !d.forced && !d.omen && d.weight && available(ctx, d) && !familyOnCooldown(ctx, d.id))
+    .filter((d) => d.trigger === trigger && !d.forced && !d.omen && d.weight && available(ctx, d) && !familyOnCooldown(ctx, d.id) && !overTimeBudget(s, d))
     .map((d) => [d, directorWeight(ctx, d)] as const)
     .filter(([, w]) => w > 0);
   const pick = ctx.rng.weighted(pool);
@@ -91,12 +93,30 @@ export function runAfterAction(ctx: Ctx, actionId: string) {
   let p = AFTER_ACTION_CHANCE;
   if (s.world.notableToday >= E.softCap) p *= E.overCapMult;
   const pool = Object.values(EVENTS)
-    .filter((d) => d.trigger === 'after_action' && !d.omen && d.onAction?.includes(actionId) && available(ctx, d) && !familyOnCooldown(ctx, d.id))
+    .filter((d) => d.trigger === 'after_action' && !d.omen && d.onAction?.includes(actionId) && available(ctx, d) && !familyOnCooldown(ctx, d.id) && !overTimeBudget(s, d))
     .map((d) => [d, directorWeight(ctx, d)] as const)
     .filter(([, w]) => w > 0);
   if (!pool.length || !ctx.rng.chance(p)) return;
   const pick = ctx.rng.weighted(pool);
   if (pick) fire(ctx, pick);
+}
+
+/** does this card offer a choice that costs time slots? */
+export function asksForTime(s: GameState, def: EventDef, data?: Record<string, unknown>): boolean {
+  try {
+    return (def.choices?.(s, data) ?? []).some((c) => c.slots > 0);
+  } catch {
+    return false; // a card that needs chain data to build its choices is never random
+  }
+}
+
+/**
+ * Event Card budget: only so many RANDOM cards a day may ask for the player's time, so
+ * events never take over the day. Committed world events (storms) and scheduled chain
+ * steps are not random and are never suppressed — they still count towards the budget.
+ */
+export function overTimeBudget(s: GameState, def: EventDef): boolean {
+  return (s.world.timeCardsToday ?? 0) >= CARD_RULES.timeCardsPerDay && asksForTime(s, def);
 }
 
 /** anti-repetition: no two random events of the same family within its cooldown */
@@ -143,6 +163,7 @@ export function fire(ctx: Ctx, def: EventDef, data?: Record<string, unknown>) {
   if (def.journal) ctx.journal(typeof def.journal === 'string' ? def.journal : `${def.title}: ${def.text(s, data)}`, 'event');
 
   const choices = def.choices ? def.choices(s, data) : [];
+  if (choices.some((c) => c.slots > 0)) s.world.timeCardsToday = (s.world.timeCardsToday ?? 0) + 1;
   if (choices.length) {
     s.pending = { uid: ctx.nextUid(), eventId: def.id, data, changes: captured.changes };
     if (extra) s.pending.data = { ...(data ?? {}), extra };

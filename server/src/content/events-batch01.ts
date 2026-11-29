@@ -9,6 +9,7 @@ import { con } from '../engine/consequence.js';
 import { type Ctx, countBoth, hasCondition, structuresAt } from '../engine/ctx.js';
 import type { GameState, StructureInst } from '../engine/types.js';
 import type { EventDef } from './events.js';
+import { actionChoice } from './cardActions.js';
 
 /** heavy work that wears the body down (sudden exhaustion) */
 export const HEAVY_ACTIONS = ['gather', 'forage', 'hunt', 'fish', 'explore', 'build', 'repair', 'search_wreck', 'climb_lookout', 'expedition', 'object'];
@@ -257,44 +258,33 @@ export const BATCH01_EVENTS: EventDef[] = [
     weight: () => 3,
     text: () =>
       'Khi tựa vào cột lều, bạn thấy nó lún xuống: chân cột đã mục, dây buộc ở góc mái lỏng lẻo. Giờ thì chưa sao — nhưng một trận gió lớn hay mưa to sẽ giật bung cả mảng mái.',
-    choices: (s) => [
-      {
-        id: 'fix',
-        label: 'Sửa ngay',
-        icon: '🔧',
-        desc: 'Thay chân cột, buộc lại góc mái.',
-        slots: 1,
-        energy: 6,
-        materials: [
-          { id: 'wood', qty: 1 },
-          { id: 'fiber', qty: 1 },
-        ],
-        reqs: [{ label: 'Có 1 Gỗ và 1 Sợi', met: countBoth(s, 'wood') >= 1 && countBoth(s, 'fiber') >= 1 }],
-        check: { label: 'Gia cố khung lều', attr: 'INT', skill: 'crafting', dc: 9, crit: 'safe' },
-        resolve: (ctx, tier) => {
-          const st = baseShelter(ctx.s);
-          if (atLeastPartial(tier)) {
-            ctx.say('Cột mới đứng vững, góc mái được buộc chặt. Trận gió tới sẽ không làm gì được.');
-            if (st) st.integrity = Math.min(100, st.integrity + (isSuccess(tier) ? 10 : 5));
-          } else {
-            ctx.say('Bạn loay hoay mãi mà mối buộc vẫn lỏng. Điểm yếu vẫn còn đó.');
-            if (st) con(ctx, 'spawn_object', { kind: 'weak_point', region: st.region, structure: st.uid });
-          }
+    // the weak point goes on the map the moment it is found; fixing it — now or later —
+    // is that object's own action, so the card and the board share one set of numbers
+    passive: (ctx) => {
+      const st = baseShelter(ctx.s);
+      if (st) con(ctx, 'spawn_object', { kind: 'weak_point', region: st.region, structure: st.uid });
+    },
+    choices: (s) => {
+      const o = (s.objects ?? []).find((x) => x.kind === 'weak_point');
+      return [
+        actionChoice(s, o ? `object:${o.uid}:weak_point:fix` : 'object:-', {
+          id: 'fix',
+          label: 'Sửa ngay',
+          icon: '🔧',
+          keepLabel: true,
+          desc: 'Thay chân cột, buộc lại góc mái (1 Gỗ, 1 Sợi).',
+          whyNot: 'Không còn điểm yếu nào để sửa',
+        }),
+        {
+          id: 'later',
+          label: 'Để sau',
+          icon: '📍',
+          desc: 'Chỗ hỏng được ghi lại ở trại — sửa bất cứ lúc nào, miễn là trước khi gió mưa tới.',
+          slots: 0,
+          resolve: (ctx) => ctx.say('Bạn đánh dấu chỗ hỏng, định bụng sẽ quay lại sửa.'),
         },
-      },
-      {
-        id: 'later',
-        label: 'Để sau',
-        icon: '📍',
-        desc: 'Ghi nhớ chỗ hỏng. Có thể sửa bất cứ lúc nào ở trại — miễn là trước khi gió mưa tới.',
-        slots: 0,
-        resolve: (ctx) => {
-          const st = baseShelter(ctx.s);
-          ctx.say('Bạn đánh dấu chỗ hỏng, định bụng sẽ quay lại sửa.');
-          if (st) con(ctx, 'spawn_object', { kind: 'weak_point', region: st.region, structure: st.uid });
-        },
-      },
-    ],
+      ];
+    },
     journal: 'Phát hiện điểm yếu trong khung lều trước khi nó kịp sập.',
   },
   {
@@ -311,18 +301,15 @@ export const BATCH01_EVENTS: EventDef[] = [
     cause: (s) => `Năng lượng chỉ còn ${Math.round(s.vitals.energy)} sau ${heavyToday(s)} việc nặng liên tiếp hôm nay`,
     text: () =>
       'Đầu gối bạn bỗng run lên, mồ hôi lạnh túa ra, mắt hoa đi. Cơ thể đang đòi nghỉ — ngay bây giờ.',
-    choices: () => [
-      {
+    choices: (s) => [
+      actionChoice(s, 'rest', {
         id: 'rest',
         label: 'Ngồi nghỉ một lúc',
         icon: '😮‍💨',
-        desc: 'Tìm bóng râm, uống ngụm nước, để cơ thể hồi lại.',
-        slots: 1,
-        resolve: (ctx) => {
-          ctx.say('Bạn nằm dài dưới bóng cây cho tới khi tim đập chậm lại.');
-          con(ctx, 'vital_change', { vital: 'energy', amount: 15, cause: 'Nghỉ lấy sức' });
-        },
-      },
+        keepLabel: true,
+        desc: 'Tìm bóng râm, uống ngụm nước, để cơ thể hồi lại (như "Nghỉ ngơi").',
+        whyNot: 'Không thể nghỉ lúc này',
+      }),
       {
         id: 'push',
         label: 'Cắn răng làm tiếp',

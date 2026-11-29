@@ -6,6 +6,7 @@ import type { GameState, Tier } from '../engine/types.js';
 import { REGION_DEFS } from './defs.js';
 import type { EventChoice, EventDef } from './events.js';
 import { con } from '../engine/consequence.js';
+import { actionChoice } from './cardActions.js';
 
 const ignore = (label = 'Bỏ qua', text = 'Bạn quyết định không can dự.'): EventChoice => ({
   id: 'ignore',
@@ -469,27 +470,8 @@ export const EXTRA_EVENTS: EventDef[] = [
       ['rain', 'storm', 'windy'].includes(s.world.tomorrow),
     weight: () => 4,
     text: () => 'Gió chiều thổi mái lều kêu lật phật. Nếu đêm nay hay ngày mai trời trở xấu, mái che sẽ không trụ nổi.',
-    choices: () => [
-      {
-        id: 'fix',
-        label: 'Gia cố mái',
-        icon: '🔧',
-        desc: 'Tốn 1 gỗ, 2 lá cọ và một buổi.',
-        slots: 1,
-        energy: 8,
-        materials: [
-          { id: 'wood', qty: 1 },
-          { id: 'palm', qty: 2 },
-        ],
-        check: { label: 'Gia cố mái', attr: 'STR', skill: 'crafting', dc: 10, crit: 'safe' },
-        resolve: (ctx, tier) => {
-          const st = structuresAt(ctx.s, ctx.s.baseRegion!).find((x) => x.id === 'lean_to' || x.id === 'hut');
-          if (st && (isSuccess(tier) || tier === 'partial')) {
-            st.integrity = Math.min(100, st.integrity + (tier === 'partial' ? 10 : 25));
-            ctx.change('good', `Mái che chắc chắn hơn (độ bền ${st.integrity}%)`);
-          } else ctx.say('Bạn buộc mãi mà dây cứ tuột.');
-        },
-      },
+    choices: (s) => [
+      actionChoice(s, 'reinforce_shelter', { id: 'fix', label: 'Gia cố nơi trú ẩn', icon: '🪵', whyNot: 'Chỉ làm được ở căn cứ có lều hoặc chòi' }),
       ignore('Để mai tính', 'Hy vọng trời thương.'),
     ],
   },
@@ -507,18 +489,15 @@ export const EXTRA_EVENTS: EventDef[] = [
     cause: (s) => ankleCause(s) ?? '',
     weight: () => 1.5,
     text: () => 'Một hòn đá lăn dưới chân, bạn trẹo cổ chân. Cơn đau nhói lên mỗi bước đi.',
-    choices: () => [
-      {
+    choices: (s) => [
+      actionChoice(s, 'rest', {
         id: 'rest',
         label: 'Ngồi nghỉ cho đỡ',
         icon: '🪑',
-        desc: 'Mất một buổi, nhưng không bị thương.',
-        slots: 1,
-        resolve: (ctx) => {
-          ctx.say('Bạn xoa bóp và nghỉ một lúc. Cơn đau dịu dần.');
-          ctx.vital('energy', 8, 'Nghỉ ngơi');
-        },
-      },
+        keepLabel: true,
+        desc: 'Nghỉ một buổi (hồi năng lượng như "Nghỉ ngơi"), cổ chân sẽ không bị thương.',
+        whyNot: 'Không thể nghỉ lúc này',
+      }),
       {
         id: 'push',
         label: 'Cố đi tiếp',

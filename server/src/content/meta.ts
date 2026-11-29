@@ -53,6 +53,7 @@ export const ACTION_META: Record<string, ActionMeta> = {
   'object:flint_seam:mine': { code: 'ACT-GAT-009', tier: 1 },
   'object:struck_tree:chop': { code: 'ACT-GAT-010', tier: 1 },
   'object:weak_point:fix': { code: 'ACT-BLD-015', tier: 1 },
+  cover_storage: { code: 'ACT-BLD-016', tier: 1 },
   'clear_location:cave': { code: 'ACT-EXP-007', tier: 2 },
   'expedition:wreck_hold': { code: 'ACT-EXP-008', tier: 2 },
   'expedition:deep_cave': { code: 'ACT-EXP-009', tier: 3 },
