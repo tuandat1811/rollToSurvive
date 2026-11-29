@@ -164,6 +164,51 @@ describe('recovery opportunities', () => {
   });
 });
 
+describe('water access', () => {
+  it('filling containers is a quick job: it costs no time slot', () => {
+    const s = fresh();
+    s.location = 'river';
+    s.inventory = s.inventory.filter((x) => x.id !== 'water_safe');
+    const r = performAction(s, 'collect_water:river');
+    expect(r.state.slot).toBe(s.slot);
+    expect(r.state.inventory.some((x) => x.id === 'water_raw')).toBe(true);
+    expect(buildView('t', s).actions.find((a) => a.key === 'collect_water:river')!.slots).toBe(0);
+  });
+
+  it('refilling again in the same slot never rolls a second action event', () => {
+    let rolls = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      let s = fresh(seed);
+      s.location = 'river';
+      s.day = 6;
+      for (let i = 0; i < 3; i++) {
+        s.inventory = s.inventory.filter((x) => x.id !== 'water_safe' && x.id !== 'water_raw');
+        const before = s.history.length;
+        s = performAction(s, 'collect_water:river').state;
+        if (i > 0 && s.history.length > before) rolls++;
+        s.pending = null;
+      }
+    }
+    expect(rolls).toBe(0);
+  });
+
+  it('exploring the beach finds the freshwater seep first, and the seep event then stays away', () => {
+    let s = fresh(9);
+    expect(s.regions.coast.explorePool[0]).toBe('loc:seep');
+    s.vitals.energy = 100;
+    s = performAction(s, 'explore').state;
+    expect(s.regions.coast.found).toContain('seep');
+    s.day = 3;
+    expect(EVENTS.freshwater_seep.eligible!(s)).toBe(false);
+    s.pending = null;
+    expect(findInstance(s, 'collect_water:seep')).toBeDefined();
+    // digging and waiting for the seep is slow: it is the one water source that takes a slot
+    expect(buildView('t', s).actions.find((a) => a.key === 'collect_water:seep')!.slots).toBe(1);
+    const slot = s.slot;
+    expect(performAction(s, 'collect_water:seep').state.slot).toBe((slot + 1) % 4);
+  });
+});
+
 describe('a day of decisions', () => {
   it('collecting water can reveal the contamination and open the investigation', () => {
     let hit: GameState | undefined;

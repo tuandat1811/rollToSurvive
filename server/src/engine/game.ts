@@ -1,4 +1,4 @@
-import { ACTIONS, type ActionDef, type Material } from '../content/actions.js';
+import { ACTIONS, actionSlots, type ActionDef, type Material } from '../content/actions.js';
 import { BALANCE } from '../content/balance.js';
 import { ATTR_DEFS, ROUTE_DEFS, SECONDARY_POOLS, WEATHER_DEFS, WEATHER_MARKOV } from '../content/defs.js';
 import { EVENTS } from '../content/events.js';
@@ -79,6 +79,7 @@ export function newGame(name: string, attrs: Record<AttrId, number>, seed: numbe
     cape: [],
   };
   pools.coast.splice(1, 0, 'route:coast-cape');
+  pools.coast.unshift('loc:seep'); // a water source at the beach base: exploring the beach finds it first
   pools.jungle.unshift('route:jungle-mountain');
   pools.jungle.splice(rng.int(1, 2), 0, 'loc:footprints');
   pools.river.unshift('route:river-mountain');
@@ -410,10 +411,16 @@ export function performAction(prev: GameState, key: string, opts: { sacrifice?: 
   s.recentActions.push({ key: xpKey, at: absSlot(s) });
   if (s.recentActions.length > 60) s.recentActions.splice(0, s.recentActions.length - 60);
 
-  // action events: may put a card in front of the player before time moves on
-  if (s.status === 'playing' && !s.escape) runAfterAction(ctx, def.id);
+  // action events: may put a card in front of the player before time moves on.
+  // Quick (0-slot) actions can be repeated within a slot, so they roll at most once per slot.
+  const slots = actionSlots(def, prev, param);
+  const quickKey = `quickEvt:${def.id}`;
+  const rolledThisSlot = slots === 0 && s.flags[quickKey] === absSlot(s);
+  if (s.status === 'playing' && !s.escape && !rolledThisSlot) {
+    if (slots === 0) s.flags[quickKey] = absSlot(s);
+    runAfterAction(ctx, def.id);
+  }
 
-  const slots = def.slots ?? 1;
   if (s.status === 'playing' && slots > 0 && !s.escape) advanceSlots(ctx, slots);
   return finish(ctx);
 }

@@ -52,7 +52,7 @@ export const EXTRA_EVENTS: EventDef[] = [
     trigger: 'slot_start',
     once: true,
     notable: true,
-    eligible: (s) => s.location === 'coast' && s.day >= 2,
+    eligible: (s) => s.location === 'coast' && s.day >= 2 && !s.regions.coast.found.includes('seep'),
     weight: () => 2.5,
     text: () => 'Bạn để ý một vệt cát luôn ẩm ướt dù trời nắng, sát chân vách đá. Có thể bên dưới có mạch nước ngọt!',
     choices: () => [

@@ -1,5 +1,5 @@
 import type { ActionView, CheckView, ChoiceView, GameView, ItemView } from '../../../shared/types.js';
-import { GROUP_NAMES, raftRiskNotes } from '../content/actions.js';
+import { GROUP_NAMES, actionSlots, raftRiskNotes } from '../content/actions.js';
 import { BALANCE, dcLabel } from '../content/balance.js';
 import { CONDITIONS } from '../content/conditions.js';
 import { RAFT_STAGES, RECIPES, STRUCTURES } from '../content/crafting.js';
@@ -101,7 +101,7 @@ export function buildView(id: string, s: GameState): GameView {
             name: def.name(s, param),
             desc: def.desc(s, param),
             hint: def.hint?.(s, param),
-            slots: def.slots ?? 1,
+            slots: actionSlots(def, s, param),
             energy: actionEnergy(s, def, param),
             materials: materialStatus(s, def.materials?.(s, param) ?? []).map((m) => ({
               ...m,

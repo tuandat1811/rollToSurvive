@@ -46,7 +46,7 @@ const SLIDES: Slide[] = [
             Mỗi <b>hành động chính</b> (tìm thức ăn, lấy nước, di chuyển, chế tạo…) tốn <b>1 buổi</b>.
           </li>
           <li>
-            <b>Ăn, uống, cất đồ</b> thì <b>không tốn thời gian</b>.
+            <b>Ăn, uống, cất đồ</b> và <b>đổ đầy bình ở suối</b> thì <b>không tốn thời gian</b> — với nước, cái giá là quãng đường tới nguồn nước.
           </li>
           <li>Sau buổi Tối, nhân vật ngủ qua đêm. Có lều và lửa trại thì hồi sức tốt hơn nhiều.</li>
         </ul>
@@ -73,7 +73,7 @@ const SLIDES: Slide[] = [
           <div>
             <span>💧 Nước</span>
             <Bar value={40} color="var(--thirst)" />
-            <small>Giảm nhanh nhất. Lấy nước ở suối, hứng nước mưa, hoặc uống nước dừa ở bãi biển.</small>
+            <small>Giảm nhanh nhất. Lấy nước ở suối, mạch nước rỉ ở bãi biển (khám phá để tìm), hứng nước mưa, hoặc uống nước dừa.</small>
           </div>
           <div>
             <span>⚡ Năng lượng</span>

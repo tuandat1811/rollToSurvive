@@ -61,7 +61,8 @@ export interface ActionDef {
   desc: (s: GameState, p: string) => string;
   /** short readable outcome preview */
   hint?: (s: GameState, p: string) => string;
-  slots?: number;
+  /** time slots it takes (default 1); a function when it depends on the variant */
+  slots?: number | ((s: GameState, p: string) => number);
   energy: (s: GameState, p: string) => number;
   variants?: (s: GameState) => string[];
   visible: (s: GameState, p: string) => boolean;
@@ -189,17 +190,20 @@ const actions: ActionDef[] = [
               ? 'Lấy nước ở mạch nước rỉ'
               : 'Lấy nước suối',
     desc: (s, p) => {
-      if (p === 'vine') return 'Chặt dây leo nước lấy nước sạch uống được ngay. Mỗi ngày chỉ lấy được một lần.';
-      if (p === 'pool') return 'Hốc đá giữ nước mưa sạch trong 2 ngày sau mưa.';
-      if (p === 'waterfall') return 'Nước thác trong và sạch hơn nước suối, rủi ro rất thấp — nhưng tốt nhất vẫn nên đun sôi.';
-      if (p === 'seep') return 'Mạch nước ngọt rỉ ra dưới cát ở Bãi biển: ít (2 phần mỗi ngày) nhưng khá sạch, không cần đi tới suối.';
+      if (p === 'vine') return 'Chặt dây leo nước lấy nước sạch uống được ngay. Việc nhanh, không tốn thời gian — mỗi ngày một lần.';
+      if (p === 'pool') return 'Hốc đá giữ nước mưa sạch trong 2 ngày sau mưa. Việc nhanh, không tốn thời gian.';
+      if (p === 'waterfall') return 'Nước thác trong và sạch hơn nước suối, rủi ro rất thấp — nhưng tốt nhất vẫn nên đun sôi. Việc nhanh, không tốn thời gian.';
+      if (p === 'seep') return 'Đào hố trong cát ẩm rồi chờ nước ngọt rỉ ra: mất 1 buổi, được 2 phần nước khá sạch mỗi ngày — không cần đi tới suối.';
       const r = s.regions.river;
-      return `Đổ đầy các bình chứa bằng nước suối. Nước chưa xử lý có thể gây ngộ độc — nên đun sôi.${
+      return `Đổ đầy các bình chứa bằng nước suối — việc nhanh, không tốn thời gian. Nước chưa xử lý có thể gây ngộ độc — nên đun sôi.${
         r.waterKnown && r.water === 'contaminated' ? ' ⚠️ Nước suối đang bị ô nhiễm!' : r.water === 'muddy' ? ' Nước đang đục sau mưa.' : ''
       }`;
     },
     hint: (s) => `Chứa được ${Math.max(0, containerCap(s.inventory) - waterCount(s.inventory))} phần nước`,
-    energy: k(4),
+    // filling a bottle at running water takes minutes: getting there is the real cost.
+    // The beach seep is slow: dig a hole and wait for the water to trickle in.
+    slots: (s, p) => (p === 'seep' ? 1 : 0),
+    energy: k(3),
     variants: (s) => {
       const v: string[] = [];
       if (here(s) === 'river') v.push('river');
@@ -1905,5 +1909,10 @@ function readOldJournal(ctx: Ctx) {
 
 /** actions defined in code (data-pack actions must not reuse these ids) */
 export const CODE_ACTION_IDS = new Set(actions.map((a) => a.id));
+/** time slots an action takes */
+export function actionSlots(def: ActionDef, s: GameState, p: string): number {
+  return typeof def.slots === 'function' ? def.slots(s, p) : (def.slots ?? 1);
+}
+
 export const ACTION_LIST = [...actions, ...DATA_ACTIONS];
 export const ACTIONS: Record<string, ActionDef> = Object.fromEntries(ACTION_LIST.map((a) => [a.id, a]));
