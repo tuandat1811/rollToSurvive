@@ -34,6 +34,13 @@ function DifficultyRow({ title, sub, check, owned }: { title: string; sub?: stri
   );
 }
 
+/** 0.000125 → "0,0125%", 0.367 → "37%" */
+function chanceText(p: number): string {
+  const pct = p * 100;
+  const digits = pct >= 10 ? 0 : pct >= 1 ? 1 : pct >= 0.1 ? 2 : 4;
+  return `${pct.toLocaleString('vi-VN', { maximumFractionDigits: digits })}%`;
+}
+
 export default function EscapePlanner({
   view,
   busy,
@@ -103,6 +110,12 @@ export default function EscapePlanner({
         <div className="section-title" style={{ marginTop: 12 }}>
           Độ khó {m.stages ? '— phải vượt lần lượt từng chặng' : '— mỗi cách ra hiệu là một lần tung'}
         </div>
+        {m.chance !== undefined && (
+          <div className="esc-chance">
+            Cơ hội vượt cả 3 chặng: <b>{chanceText(m.chance)}</b>
+            <span className="tiny faint"> · nếu mỗi chặng chỉ tung 1 lần{m.id === 'raft' ? ' (bè còn được thử lại khi thất bại)' : ''}</span>
+          </div>
+        )}
         <div className="esc-rows">
           {m.stages?.map((st, i) => (
             <DifficultyRow key={i} title={`Chặng ${i + 1}: ${st.name}`} sub={st.desc} check={st.check} />

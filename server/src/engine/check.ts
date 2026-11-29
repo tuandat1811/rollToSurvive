@@ -62,6 +62,13 @@ export function resolveCheck(s: GameState, spec: CheckSpec): ResolvedCheck {
 
 export function tierFor(nat: number, total: number, dc: number, crit: CheckSpec['crit'] = 'standard'): Tier {
   const m = total - dc;
+  if (crit === 'special') {
+    // escape (SpecialCritical): the die alone decides the extremes — a 20 always gets
+    // through, a 1 always fails — so no run is ever 0% or 100%
+    if (nat === 20) return 'crit_success';
+    if (nat === 1) return 'crit_failure';
+    return m >= 0 ? 'success' : m >= -4 ? 'partial' : 'failure';
+  }
   let t = m >= 10 ? 4 : m >= 0 ? 3 : m >= -4 ? 2 : m >= -9 ? 1 : 0;
   if (crit !== 'none') {
     if (nat === 20) t = Math.min(4, t + 1);

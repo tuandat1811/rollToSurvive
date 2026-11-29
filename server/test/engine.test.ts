@@ -351,7 +351,7 @@ describe('escape planner', () => {
     expect(raft.stages?.map((x) => x.check.dc)).toEqual([13, 14, 15]);
     expect(raft.penalties.some((p) => p.includes('Bè vỡ'))).toBe(true);
     const desperate = plan.methods[1];
-    expect(desperate.stages?.map((x) => x.check.dc)).toEqual([19, 20, 21]);
+    expect(desperate.stages?.map((x) => x.check.dc)).toEqual([25, 25, 25]);
     expect(desperate.status).toBe('locked'); // standing at the coast but no wood yet
     s.inventory.push({ id: 'wood', qty: 2 });
     expect(buildView('x', s).escapePlan.methods[1].actionKey).toBe('escape_desperate');
@@ -374,6 +374,63 @@ describe('escape', () => {
       if (s.status === 'victory') wins++;
     }
     expect(wins).toBeGreaterThan(5);
+  });
+});
+
+describe('escape resolution framework', () => {
+  const desperateChance = (s: ReturnType<typeof fresh>) => buildView('x', s).escapePlan.methods[1].chance!;
+
+  it('a day-1 desperate escape only works on three natural 20s: (1/20)^3', () => {
+    for (const attrs of [ATTRS, { STR: 4, AGI: 1, END: 3, INT: 1, PER: 1 }]) {
+      const s = newGame('T', attrs, 3);
+      delete s.flags.tutorial;
+      s.world.weather = 'cloudy';
+      expect(desperateChance(s)).toBeCloseTo(1 / 8000, 8);
+    }
+  });
+
+  it('never 0% and never 100%: a natural 20 always passes a stage, a natural 1 always fails', () => {
+    expect(tierFor(20, -50, 25, 'special')).toBe('crit_success');
+    expect(tierFor(1, 99, 13, 'special')).toBe('crit_failure');
+    // crits come only from the die, not from the margin
+    expect(tierFor(19, 50, 13, 'special')).toBe('success');
+    expect(tierFor(2, -30, 13, 'special')).toBe('failure');
+    const s = fresh();
+    s.attrs = { STR: 6, AGI: 6, END: 6, INT: 6, PER: 6 };
+    for (const k of Object.keys(s.skills) as (keyof typeof s.skills)[]) s.skills[k].lvl = 5;
+    s.projects.push({ id: 'raft', region: 'coast', stage: 3, integrity: 100 });
+    s.world.currents = 3;
+    s.inventory.push({ id: 'chart', qty: 1 }, { id: 'compass', qty: 1 });
+    const raft = buildView('x', s).escapePlan.methods[0].chance!;
+    expect(raft).toBeCloseTo(0.95 ** 3, 6);
+  });
+
+  it('preparation is capped per stage', () => {
+    const s = fresh();
+    s.projects.push({ id: 'raft', region: 'coast', stage: 3, integrity: 100 });
+    s.world.currents = 3;
+    s.flags.calmSeaDay = s.day;
+    s.flags.landSighted = true;
+    s.inventory.push({ id: 'chart', qty: 1 }, { id: 'compass', qty: 1 });
+    const last = buildView('x', s).escapePlan.methods[0].stages![2].check;
+    const ready = last.mods.filter((m) => m.value > 0).reduce((a, m) => a + m.value, 0);
+    const cap = last.mods.find((m) => m.label.startsWith('Giới hạn chuẩn bị'));
+    expect(cap).toBeDefined();
+    expect(ready + cap!.value).toBe(8);
+  });
+
+  it('preparation raises the odds: a crude raft beats a desperate swim, a rigged raft beats both', () => {
+    const s = fresh();
+    s.world.weather = 'cloudy';
+    const desp = desperateChance(s);
+    s.projects.push({ id: 'raft', region: 'coast', stage: 1, integrity: 70 });
+    const crude = buildView('x', s).escapePlan.methods[0].chance!;
+    s.projects[s.projects.length - 1] = { id: 'raft', region: 'coast', stage: 3, integrity: 100 };
+    s.world.currents = 2;
+    s.inventory.push({ id: 'water_safe', qty: 3 }, { id: 'canned', qty: 3 });
+    const rigged = buildView('x', s).escapePlan.methods[0].chance!;
+    expect(crude).toBeGreaterThan(desp * 100);
+    expect(rigged).toBeGreaterThan(crude);
   });
 });
 

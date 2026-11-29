@@ -526,3 +526,5 @@ p { margin: 0 0 8px; }
 .obj-steps li.done { color: var(--good); }
 .board-section + .board-section { margin-top: 14px; }
 .board-section .section-title { margin-bottom: 8px; }
+.esc-chance { margin: 6px 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line-soft); font-size: 14px; }
+.esc-chance b { color: var(--sand); font-size: 16px; }

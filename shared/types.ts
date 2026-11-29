@@ -35,7 +35,7 @@ export interface RollInfo {
   prepared?: string;
 }
 
-export type CritPolicy = 'standard' | 'safe' | 'none';
+export type CritPolicy = 'standard' | 'safe' | 'none' | 'special';
 
 /** which kept-die faces / totals give a tier (best tier first) */
 export interface Band {
@@ -265,6 +265,8 @@ export interface EscapeMethodView {
   travelKey?: string;
   reqs: { label: string; met: boolean }[];
   stages?: { name: string; desc: string; check: CheckView }[];
+  /** chance to make it through every stage if each is rolled once (0..1) */
+  chance?: number;
   signals?: { id: string; name: string; icon: string; desc: string; owned: boolean; check: CheckView }[];
   info: string[];
   timeCost: string;

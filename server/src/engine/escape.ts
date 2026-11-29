@@ -21,10 +21,23 @@ export const RAFT_JOURNEY: EscapeStageDef[] = [
   { name: 'Tìm đường vào bờ', desc: 'Dựa vào hải lưu, sao trời và hướng gió để tới đất liền hoặc tuyến hàng hải.', attr: 'INT', skill: 'navigation', dc: 15 },
 ];
 
+/**
+ * Escape Resolution Framework — one model for every way off the island.
+ * Each stage: P(pass) = clamp((21 + Attr + Skill + Readiness − threshold) / 20, 5%, 95%)
+ *  - SpecialCritical: a natural 20 always passes a stage, a natural 1 always fails it,
+ *    so an escape is never 0% (even on day 1) nor 100%.
+ *  - Readiness (vessel, sea knowledge, supplies, departure window…) is capped per stage.
+ *  - Desperate: threshold 25 on all 3 stages, Success needed → with no preparation only a
+ *    natural 20 gets through: (1/20)^3 = 0.0125%.
+ *  - Raft: DC 13/14/15, Partial still gets through (at a cost), failures can be retried.
+ */
+export const DESPERATE_DC = 25;
+export const READINESS_CAP = 8;
+
 export const DESPERATE_JOURNEY: EscapeStageDef[] = [
-  { name: 'Lao qua sóng dữ', desc: 'Bám chặt khúc gỗ, vượt qua vùng sóng đổ.', attr: 'STR', skill: 'survival', dc: 19 },
-  { name: 'Bám trụ giữa đại dương', desc: 'Không nước, không bóng râm. Chỉ có ý chí.', attr: 'END', skill: 'survival', dc: 20 },
-  { name: 'Cầu may', desc: 'Hy vọng dòng nước đưa bạn tới một con tàu.', attr: 'PER', skill: 'navigation', dc: 21 },
+  { name: 'Lao qua sóng dữ', desc: 'Bám chặt khúc gỗ, vượt qua vùng sóng đổ.', attr: 'STR', skill: 'survival', dc: DESPERATE_DC },
+  { name: 'Bám trụ giữa đại dương', desc: 'Không nước, không bóng râm. Chỉ có ý chí.', attr: 'END', skill: 'survival', dc: DESPERATE_DC },
+  { name: 'Cầu may', desc: 'Hy vọng dòng nước đưa bạn tới một con tàu.', attr: 'PER', skill: 'navigation', dc: DESPERATE_DC },
 ];
 
 /** penalties, shared by the rules below and the player-facing escape planner */
@@ -63,7 +76,7 @@ export function penaltyText(method: 'raft' | 'desperate'): string[] {
   if (method === 'desperate') {
     const d = P.desperate;
     return [
-      `Mọi kết quả kém hơn "Thành công" ở bất kỳ chặng nào: bị sóng đánh dạt về Bãi biển.`,
+      `Mọi kết quả kém hơn "Thành công" ở bất kỳ chặng nào: bị sóng đánh dạt về Bãi biển. Tung ra 1 luôn là Thất bại thảm hại.`,
       `Mất ${d.firstStageDamage} Sức khỏe nếu thất bại ở chặng 1, ${d.laterStageDamage} ở chặng 2–3 (thêm ${d.critExtra} nếu thất bại thảm hại).`,
       `Mất ${P.ashoreEnergy} Năng lượng và khoảng ${d.lossFrac * 100}% đồ đang mang theo (trôi mất).`,
       `Khúc gỗ/thùng phuy làm phao bị mất ngay khi xuất phát.`,
@@ -113,6 +126,9 @@ export function stageCheck(s: GameState): CheckSpec {
     const food = s.inventory.reduce((a, x) => (ITEMS[x.id]?.kind === 'food' ? a + x.qty : a), 0);
     if (water < 3 || food < 2) mods.push({ label: 'Thiếu nước/lương thực', value: -3 });
   }
+  // no amount of preparation turns the sea into a sure thing
+  const readiness = mods.reduce((a, m) => a + Math.max(0, m.value), 0);
+  if (readiness > READINESS_CAP) mods.push({ label: `Giới hạn chuẩn bị (tối đa +${READINESS_CAP})`, value: READINESS_CAP - readiness });
   if (e.dcPenalty) mods.push({ label: 'Thử lại sau thất bại', value: -e.dcPenalty });
   return {
     label: st.name,
@@ -120,6 +136,7 @@ export function stageCheck(s: GameState): CheckSpec {
     skill: st.skill,
     dc: st.dc,
     adv: e.adv,
+    crit: 'special',
     mods,
   };
 }

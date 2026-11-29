@@ -62,6 +62,7 @@ export function diceText(dice: number, adv: number): string {
 function critNote(crit: CritPolicy | undefined): string {
   if (crit === 'none') return 'Không áp dụng quy tắc tung ra 20/1.';
   if (crit === 'safe') return 'Việc an toàn: không có Thất bại thảm hại. Tung ra 20 thì kết quả tăng 1 bậc.';
+  if (crit === 'special') return 'Ra khơi: tung ra 20 luôn Vang dội (vượt chặng), tung ra 1 luôn Thất bại thảm hại.';
   return 'Tung ra 20: kết quả tăng 1 bậc. Tung ra 1: kết quả giảm 1 bậc.';
 }
 

@@ -10,6 +10,11 @@ import type { CheckSpec, GameState, RegionId } from './types.js';
 
 type CheckViewFn = (s: GameState, spec: CheckSpec) => CheckView;
 
+/** odds of clearing every stage, one roll each (raft: Partial still gets through) */
+function journeyChance(checks: CheckView[], partialPasses: boolean): number {
+  return checks.reduce((p, c) => p * (c.odds.success + c.odds.crit_success + (partialPasses ? c.odds.partial : 0)), 1);
+}
+
 function startInfo(s: GameState, key: string) {
   const inst = findInstance(s, key);
   if (!inst) return { actionKey: undefined, reasons: [] as string[] };
@@ -53,11 +58,13 @@ export function buildEscapePlan(s: GameState, checkView: CheckViewFn): EscapePla
         { label: 'Năng lượng từ 10 trở lên', met: s.vitals.energy >= 10 },
       ],
       stages: journey('raft').map((st, i) => ({ name: st.name, desc: st.desc, check: checkView(s, specs[i]) })),
+      chance: journeyChance(specs.map((sp) => checkView(s, sp)), true),
       info: [
         raft ? `Bè hiện tại: ${['', 'khung thô', 'có phao', 'có buồm'][raft.stage]}, độ bền ${raft.integrity}%.` : 'Chưa có bè: độ khó bên dưới tính cho một chiếc bè thô mới đóng.',
         `Hiểu biết hải lưu: ${s.world.currents}/3 (giúp chặng 3).${count(s.inventory, 'chart') ? ' Có hải đồ (+2 chặng 3).' : ''}`,
         'Mang theo ít nhất 3 phần nước và 2 phần thức ăn để chặng 2 không bị trừ điểm.',
-        'Phao, buồm, hiểu hải lưu và thời tiết tốt (gió mát, nắng ráo, biển lặng) đều giảm độ khó.',
+        'Phao, buồm, hiểu hải lưu và thời tiết tốt (gió mát, nắng ráo, biển lặng) đều giảm độ khó — nhưng mỗi chặng chỉ được cộng tối đa +8 từ chuẩn bị.',
+        'Biển không bao giờ chắc chắn: tung ra 20 luôn vượt chặng, tung ra 1 luôn thất bại thảm hại.',
       ],
       timeCost: 'Mỗi chặng tốn 1 buổi (3 chặng). Có thể quay về đảo giữa chừng.',
       penalties: penaltyText('raft'),
@@ -84,7 +91,12 @@ export function buildEscapePlan(s: GameState, checkView: CheckViewFn): EscapePla
         { label: 'Năng lượng từ 10 trở lên', met: s.vitals.energy >= 10 },
       ],
       stages: journey('desperate').map((st, i) => ({ name: st.name, desc: st.desc, check: checkView(s, specs[i]) })),
-      info: ['Cả 3 chặng đều phải đạt "Thành công" trở lên — không có cơ hội thử lại.', 'Hiểu hải lưu giúp chặng 2.'],
+      chance: journeyChance(specs.map((sp) => checkView(s, sp)), false),
+      info: [
+        'Cả 3 chặng đều phải đạt "Thành công" trở lên — không có cơ hội thử lại.',
+        'Tung ra 20 luôn vượt chặng: dù chưa chuẩn bị gì, vẫn còn khoảng 1/8.000 cơ hội (0,0125%).',
+        'Hiểu hải lưu giúp chặng 2; biển lặng và thời tiết tốt giúp mọi chặng.',
+      ],
       timeCost: 'Mỗi chặng tốn 1 buổi. Không thể quay đầu.',
       penalties: penaltyText('desperate'),
     });

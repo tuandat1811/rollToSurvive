@@ -9,7 +9,9 @@ export type WeatherId = 'clear' | 'hot' | 'cloudy' | 'breezy' | 'windy' | 'fog' 
 export type Tier = 'crit_success' | 'success' | 'partial' | 'failure' | 'crit_failure';
 export type Discovery = 'unknown' | 'clued' | 'discovered';
 export type Pacing = 'calm' | 'normal' | 'tense';
-export type CritPolicy = 'standard' | 'safe' | 'none';
+/** standard: nat 20/1 shift one tier · safe: no crit failure · none: no 20/1 rule ·
+ *  special (escape): crits come only from the die — nat 20 always passes, nat 1 always fails */
+export type CritPolicy = 'standard' | 'safe' | 'none' | 'special';
 export type ChangeKind = 'gain' | 'loss' | 'good' | 'bad' | 'info';
 
 export const ATTRS: AttrId[] = ['STR', 'AGI', 'END', 'INT', 'PER'];
