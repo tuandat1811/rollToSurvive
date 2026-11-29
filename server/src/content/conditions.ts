@@ -81,6 +81,16 @@ export const CONDITIONS: Record<string, ConditionDef> = {
     checkMod: (_s, a) => (a === 'PER' || a === 'INT' ? -1 : 0),
     desc: () => 'Kiểm tra PER/INT -1. Sẽ qua sau một thời gian.',
   },
+  fatigued: {
+    id: 'fatigued',
+    name: () => 'Kiệt sức',
+    icon: '🥵',
+    kind: 'physical',
+    maxSev: 1,
+    stack: 'refresh',
+    checkMod: (_s, a) => (PHYS.includes(a) ? -2 : 0),
+    desc: () => 'Kiểm tra STR/AGI/END -2. Cơ thể đã quá sức — sẽ hồi lại sau một thời gian.',
+  },
   determined: {
     id: 'determined',
     name: () => 'Quyết tâm',

@@ -356,7 +356,9 @@ const defs: ConsequenceDef[] = [
       const region = str(p, 'region', ctx.s.location) as RegionId;
       ctx.s.objects ??= [];
       const days = num(p, 'days', def.lifetimeDays ?? 0);
-      ctx.s.objects.push({ uid: ctx.nextUid(), kind: def.id, region, createdAt: ctx.now, expiresAt: days ? ctx.now + days * 4 : undefined });
+      // any other parameter (e.g. which structure a weak point belongs to) is kept on the object
+      const { kind: _k, region: _r, days: _d, ...data } = p;
+      ctx.s.objects.push({ uid: ctx.nextUid(), kind: def.id, region, createdAt: ctx.now, expiresAt: days ? ctx.now + days * 4 : undefined, ...(Object.keys(data).length ? { data } : {}) });
       ctx.change('info', `${def.icon} ${def.name} ở ${regionName(region)}${days ? ` (còn khoảng ${days} ngày)` : ''}`);
     },
   },

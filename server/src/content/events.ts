@@ -13,6 +13,7 @@ import { EXTRA_EVENTS } from './events-extra.js';
 import { ACTION_EVENTS } from './events-action.js';
 import { CONTROL_EVENTS } from './events-control.js';
 import { EXPEDITION_EVENTS } from './events-expedition.js';
+import { BATCH01_EVENTS } from './events-batch01.js';
 import { DATA_EVENTS } from './data/loader.js';
 import { con } from '../engine/consequence.js';
 import { ITEMS } from './items.js';
@@ -786,7 +787,7 @@ const STRUCT_NAMES: Record<string, string> = {
   signal_pyre: 'Đống lửa tín hiệu',
 };
 
-const CODE_EVENTS = [...list, ...EXTRA_EVENTS, ...CHAIN_EVENTS, ...ACTION_EVENTS, ...CONTROL_EVENTS, ...EXPEDITION_EVENTS];
+const CODE_EVENTS = [...list, ...EXTRA_EVENTS, ...CHAIN_EVENTS, ...ACTION_EVENTS, ...CONTROL_EVENTS, ...EXPEDITION_EVENTS, ...BATCH01_EVENTS];
 /** events defined in code (data-pack events must not reuse these ids) */
 export const CODE_EVENT_IDS = new Set(CODE_EVENTS.map((e) => e.id));
 export const EVENTS: Record<string, EventDef> = Object.fromEntries([...CODE_EVENTS, ...DATA_EVENTS].map((e) => [e.id, e]));

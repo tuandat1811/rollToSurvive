@@ -107,6 +107,7 @@ function step(s: GameState, rng: Rng): GameState {
 
 const results: { status: string; day: number; ending?: string; cause?: string }[] = [];
 const sourceCount: Record<string, number> = {};
+const eventCount: Record<string, number> = {};
 const conCount: Record<string, number> = {};
 let errors = 0;
 const t0 = Date.now();
@@ -127,6 +128,7 @@ for (let i = 0; i < RUNS; i++) {
   for (const h of s.history) {
     const src = EVENT_META[h.id]?.source ?? '?';
     sourceCount[src] = (sourceCount[src] ?? 0) + 1;
+    eventCount[h.id] = (eventCount[h.id] ?? 0) + 1;
   }
   for (const c of s.conLog ?? []) conCount[c.code] = (conCount[c.code] ?? 0) + 1;
 }
@@ -143,4 +145,6 @@ if (days.length) console.log(`death day: min ${days[0]}, median ${days[Math.floo
 const wins = results.filter((r) => r.status === 'victory').map((r) => r.day).sort((a, b) => a - b);
 if (wins.length) console.log(`victory day: min ${wins[0]}, median ${wins[Math.floor(wins.length / 2)]}, max ${wins[wins.length - 1]}`);
 console.log('events by source (per run):', Object.fromEntries(Object.entries(sourceCount).map(([k, v]) => [k, +(v / RUNS).toFixed(2)])));
+// SIM_EVENTS=a,b,c prints how often those events fired
+if (process.env.SIM_EVENTS) console.log('watched events (total):', Object.fromEntries(process.env.SIM_EVENTS.split(',').map((id) => [id, eventCount[id] ?? 0])));
 console.log('distinct consequences used:', Object.keys(conCount).length, '· top:', Object.entries(conCount).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k}×${v}`).join(' '));

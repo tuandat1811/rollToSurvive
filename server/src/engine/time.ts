@@ -1,4 +1,5 @@
 import { BALANCE } from '../content/balance.js';
+import { WEAK_POINT_DAMAGE } from '../content/events-batch01.js';
 import { REGION_DEFS, WEATHER_DEFS, WEATHER_MARKOV } from '../content/defs.js';
 import { ITEMS } from '../content/items.js';
 import { Ctx, fireLit, hasCondition, hasStructure, shelterAt, structuresAt } from './ctx.js';
@@ -225,6 +226,9 @@ function dayStart(ctx: Ctx) {
   s.world.tomorrow = nextWeather(ctx, s.world.weather, s.day + 1);
   const w = s.world.weather;
   const wd = WEATHER_DEFS[w];
+  // rain streak (flash floods follow days of heavy rain)
+  if ((wd.rainWater ?? 0) > 0) s.flags.rainStreak = s.world.lastRainDay === s.day - 1 ? Number(s.flags.rainStreak ?? 0) + 1 : 1;
+  else delete s.flags.rainStreak;
   if ((wd.rainWater ?? 0) > 0) s.world.lastRainDay = s.day;
 
   // pacing for the new day
@@ -255,6 +259,23 @@ function dayStart(ctx: Ctx) {
         st.integrity = Math.max(1, st.integrity - dmg);
       }
       if (s.structures.length) ctx.change('bad', `${wd.icon} Gió lớn làm các công trình hư hại nhẹ`);
+    }
+    // the rain ends a drought
+    if (s.flags.drought && (wd.rainWater ?? 0) > 0) {
+      delete s.flags.drought;
+      ctx.change('good', '🌧️ Mưa đã về — hạn hán chấm dứt');
+      ctx.journal('Cơn mưa đầu tiên sau nhiều ngày hạn hán.', 'consequence');
+    }
+    // a weak point left for later gives way in strong wind or heavy rain
+    if (wd.structureDamage || (wd.rainWater ?? 0) >= 4) {
+      for (const o of (s.objects ?? []).filter((x) => x.kind === 'weak_point')) {
+        const st = s.structures.find((x) => x.uid === Number(o.data?.structure));
+        if (st) {
+          st.integrity = Math.max(1, st.integrity - WEAK_POINT_DAMAGE);
+          ctx.change('bad', `🪵 Điểm yếu ở khung lều bung ra: -${WEAK_POINT_DAMAGE} độ bền`);
+        }
+        s.objects = (s.objects ?? []).filter((x) => x !== o);
+      }
     }
     // rain collection
     if (s.baseRegion && wd.rainWater) {

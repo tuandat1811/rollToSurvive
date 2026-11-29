@@ -58,6 +58,11 @@ export const EVENT_FAMILY: Record<string, string> = {
   rockfall_signs: 'route_trouble',
   strange_rock: 'discovery',
   hidden_hollow: 'discovery',
+  abandoned_campsite: 'discovery',
+  resource_vein: 'discovery',
+  flash_flood: 'disaster',
+  lightning_strike: 'disaster',
+  weak_point: 'shelter_trouble',
   human_footprints: 'discovery',
   // action-triggered finds
   net_snag: 'driftage',
@@ -86,6 +91,7 @@ export const FAMILY_COOLDOWN_DAYS: Record<string, number> = {
   sea_sign: 2,
   bird: 3,
   route_trouble: 3,
+  disaster: 3,
 };
 
 /** families declared in the content pack (docs/content-pack.xlsx) */

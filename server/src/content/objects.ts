@@ -4,7 +4,7 @@
 // Each object offers its own actions (shown on the location's action board).
 import { atLeastPartial, isSuccess } from '../engine/common.js';
 import { con } from '../engine/consequence.js';
-import { type Ctx, hasTag } from '../engine/ctx.js';
+import { type Ctx, countBoth, hasTag } from '../engine/ctx.js';
 import type { CheckSpec, GameState, Req, Tier, WorldObject } from '../engine/types.js';
 
 export interface ObjectActionDef {
@@ -135,6 +135,164 @@ const defs: ObjectDef[] = [
             con(ctx, 'currents_knowledge', { amount: 1 });
           }
           ctx.journal('Mở gói đồ ai đó giấu trong hốc cây từ nhiều năm trước.', 'discovery');
+          con(ctx, 'remove_object', { uid: obj.uid });
+        },
+      },
+    ],
+  },
+  // ---- left behind by Event Batch 01
+  {
+    id: 'struck_tree',
+    name: 'Cây bị sét đánh',
+    icon: '🌳',
+    desc: 'Thân cây lớn bị sét chẻ đôi, đổ rạp, lõi gỗ vẫn còn âm ỉ than hồng. Gỗ khô sẵn, nhựa chảy ra từ vết nứt.',
+    lifetimeDays: 5,
+    expireText: 'Thân cây bị sét đánh đã mục rữa dưới mưa.',
+    actions: [
+      {
+        id: 'chop',
+        label: 'Xẻ thân cây đổ',
+        icon: '🪓',
+        desc: 'Chặt lấy gỗ và nhựa. Than hồng trong lõi có thể nhóm lại lửa trại gần đó.',
+        hint: '3–6 gỗ, thêm nhựa cây',
+        energy: 10,
+        check: () => ({ label: 'Xẻ cây', attr: 'STR', skill: 'survival', dc: 9, outdoor: true, crit: 'safe' }),
+        resolve: (ctx, tier, obj) => {
+          const wood: Record<string, number> = { crit_success: 6, success: 5, partial: 3, failure: 2, crit_failure: 2 };
+          con(ctx, 'gain_item', { item: 'wood', qty: wood[tier] });
+          if (isSuccess(tier)) con(ctx, 'gain_item', { item: 'resin', qty: tier === 'crit_success' ? 2 : 1 });
+          const fire = ctx.s.structures.find((x) => x.id === 'campfire' && x.region === obj.region && !x.lit);
+          if (fire) {
+            fire.lit = true;
+            ctx.change('good', '🔥 Than hồng trong lõi cây nhóm lại lửa trại');
+          }
+          ctx.say('Bạn xẻ thân cây cháy sém thành từng khúc. Gỗ khô, cháy rất đượm.');
+          con(ctx, 'remove_object', { uid: obj.uid });
+        },
+      },
+    ],
+  },
+  {
+    id: 'old_camp',
+    name: 'Khu trại bỏ hoang',
+    icon: '🏚️',
+    desc: 'Trại cũ của một người sống sót trước bạn: tấm bạt mục, vòng đá bếp, một cái hòm gỗ và cuốn sổ ẩm mốc.',
+    actions: [
+      {
+        id: 'search',
+        label: 'Lục soát khu trại',
+        icon: '🔍',
+        desc: 'Bới tìm đồ dùng còn sót lại dưới tấm bạt và trong hòm gỗ. Coi chừng đinh gỉ.',
+        hint: 'Lon thiếc, dây, vải bạt, mảnh kim loại…',
+        energy: 6,
+        reqs: (s) => [{ label: 'Khu trại chưa được lục soát', met: !s.flags.oldCampSearched }],
+        check: () => ({ label: 'Lục soát', attr: 'PER', skill: 'survival', dc: 11, outdoor: true }),
+        resolve: (ctx, tier, obj) => {
+          const n: Record<string, number> = { crit_success: 3, success: 2, partial: 1, failure: 0, crit_failure: 0 };
+          const pool = ['tin_can', 'rope', 'canvas', 'scrap', 'bandage'];
+          for (let i = 0; i < n[tier]; i++) con(ctx, 'gain_item', { item: ctx.rng.pick(pool) });
+          if (n[tier]) ctx.say('Dưới lớp bạt mục, vài món đồ vẫn còn dùng được.');
+          else {
+            ctx.say('Bạn bới tung cả khu trại mà chỉ thấy đồ mục nát — và một chiếc đinh gỉ đâm vào tay.');
+            con(ctx, 'vital_change', { vital: 'health', amount: tier === 'crit_failure' ? -6 : -3, cause: 'Đinh gỉ' });
+            if (tier === 'crit_failure') con(ctx, 'delayed_infection', {});
+          }
+          ctx.flag('oldCampSearched');
+          if (ctx.s.flags.oldCampRead) con(ctx, 'remove_object', { uid: obj.uid });
+        },
+      },
+      {
+        id: 'read',
+        label: 'Đọc cuốn sổ ẩm mốc',
+        icon: '📔',
+        desc: 'Những trang giấy dính vào nhau, nét mực nhòe. Người viết đã ghi lại cách họ định rời đảo.',
+        hint: 'Có thể là bản vẽ bè hoặc ghi chép về hải lưu',
+        energy: 2,
+        reqs: (s) => [{ label: 'Cuốn sổ chưa được đọc hết', met: !s.flags.oldCampRead }],
+        check: () => ({ label: 'Giải mã ghi chép', attr: 'INT', skill: 'navigation', dc: 10, crit: 'safe' }),
+        resolve: (ctx, tier, obj) => {
+          const s = ctx.s;
+          const hadDesign = !!s.flags.raft_design;
+          if (tier === 'failure') {
+            ctx.say('Các trang giấy dính chặt vào nhau. Phải tách thật chậm — lần sau sẽ đọc được thêm.');
+            return;
+          }
+          if (tier === 'partial') {
+            ctx.say('Bạn chỉ đọc được vài trang: người viết đã đợi tàu suốt nhiều tháng, ghi chép về gió mùa và những con tàu đi qua.');
+            con(ctx, 'gain_xp', { skill: 'navigation', amount: 6 });
+          } else {
+            ctx.say('Cuốn sổ chứa bản vẽ chiếc bè họ định đóng, kèm những ghi chép tỉ mỉ về dòng chảy quanh đảo.');
+            if (!hadDesign) con(ctx, 'learn_knowledge', { flag: 'raft_design', label: 'Bản vẽ bè của người đi trước' });
+            if (hadDesign || tier === 'crit_success') con(ctx, 'currents_knowledge', { amount: 1 });
+          }
+          ctx.journal('Đọc cuốn sổ của người sống sót trước đây trong khu trại bỏ hoang.', 'discovery');
+          ctx.flag('oldCampRead');
+          if (s.flags.oldCampSearched) con(ctx, 'remove_object', { uid: obj.uid });
+        },
+      },
+    ],
+  },
+  {
+    id: 'flint_seam',
+    name: 'Vỉa đá lửa',
+    icon: '🔸',
+    desc: 'Vỉa đá lửa lộ ra sau một lần sạt đất. Khai thác được vài lần trước khi cạn, đá vụn phía trên có thể sạt tiếp.',
+    actions: [
+      {
+        id: 'mine',
+        label: 'Khai thác vỉa đá lửa',
+        icon: '⛏️',
+        desc: 'Cạy những khối đá lửa ra khỏi vách. Mạnh tay quá thì đá vụn sẽ đổ xuống.',
+        hint: '1–3 đá lửa, thêm đá',
+        energy: 12,
+        check: () => ({ label: 'Khai thác đá', attr: 'STR', skill: 'survival', dc: 12, outdoor: true }),
+        resolve: (ctx, tier, obj) => {
+          const flint: Record<string, number> = { crit_success: 3, success: 2, partial: 1, failure: 0, crit_failure: 0 };
+          if (flint[tier]) con(ctx, 'gain_item', { item: 'flint', qty: flint[tier] });
+          if (isSuccess(tier)) con(ctx, 'gain_item', { item: 'stone', qty: tier === 'crit_success' ? 2 : 1 });
+          if (tier === 'partial') {
+            ctx.say('Bạn cạy được một khối đá lửa, nhưng đá vụn lăn xuống trúng vai.');
+            con(ctx, 'vital_change', { vital: 'health', amount: -4, cause: 'Đá vụn rơi' });
+          } else if (tier === 'failure' || tier === 'crit_failure') {
+            ctx.say('Vách đá sạt xuống ngay khi bạn vừa nạy. Bạn lăn sang một bên, nhưng không kịp hoàn toàn.');
+            con(ctx, 'injury', { sev: tier === 'crit_failure' ? 2 : 1 });
+            if (tier === 'crit_failure') con(ctx, 'shaken', { slots: 3 });
+          } else ctx.say('Những khối đá lửa đen bóng tách ra gọn gàng.');
+          const left = Number(obj.data?.left ?? 3) - (flint[tier] ? 1 : 0);
+          obj.data = { ...obj.data, left };
+          if (left <= 0) {
+            ctx.say('Vỉa đá đã cạn.');
+            con(ctx, 'remove_object', { uid: obj.uid });
+          }
+        },
+      },
+    ],
+  },
+  {
+    id: 'weak_point',
+    name: 'Điểm yếu ở khung lều',
+    icon: '🪵',
+    desc: 'Chân cột mục và góc mái buộc lỏng. Gió lớn hoặc mưa to sẽ giật bung mảng mái nếu chưa sửa.',
+    actions: [
+      {
+        id: 'fix',
+        label: 'Sửa điểm yếu',
+        icon: '🔧',
+        desc: 'Thay chân cột, buộc lại góc mái (tốn 1 Gỗ và 1 Sợi).',
+        hint: 'Tránh hư hại thêm khi gió mưa tới',
+        energy: 6,
+        reqs: (s) => [{ label: 'Có 1 Gỗ và 1 Sợi', met: countBoth(s, 'wood') >= 1 && countBoth(s, 'fiber') >= 1 }],
+        check: () => ({ label: 'Gia cố khung lều', attr: 'INT', skill: 'crafting', dc: 9, crit: 'safe' }),
+        resolve: (ctx, tier, obj) => {
+          ctx.removeItem('wood', 1, 'both');
+          ctx.removeItem('fiber', 1, 'both');
+          if (!atLeastPartial(tier)) {
+            ctx.say('Mối buộc vẫn lỏng. Phải thử lại.');
+            return;
+          }
+          const st = ctx.s.structures.find((x) => x.uid === Number(obj.data?.structure));
+          if (st) st.integrity = Math.min(100, st.integrity + (isSuccess(tier) ? 10 : 5));
+          ctx.say('Cột mới đứng vững, góc mái được buộc chặt.');
           con(ctx, 'remove_object', { uid: obj.uid });
         },
       },

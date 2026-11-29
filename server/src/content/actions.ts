@@ -190,10 +190,11 @@ const actions: ActionDef[] = [
               ? 'Lấy nước ở mạch nước rỉ'
               : 'Lấy nước suối',
     desc: (s, p) => {
-      if (p === 'vine') return 'Chặt dây leo nước lấy nước sạch uống được ngay. Việc nhanh, không tốn thời gian — mỗi ngày một lần.';
+      const drought = s.flags.drought ? ' 🏜️ Đang hạn hán: chỉ được 1 phần.' : '';
+      if (p === 'vine') return `Chặt dây leo nước lấy nước sạch uống được ngay. Việc nhanh, không tốn thời gian — mỗi ngày một lần.${drought}`;
       if (p === 'pool') return 'Hốc đá giữ nước mưa sạch trong 2 ngày sau mưa. Việc nhanh, không tốn thời gian.';
       if (p === 'waterfall') return 'Nước thác trong và sạch hơn nước suối, rủi ro rất thấp — nhưng tốt nhất vẫn nên đun sôi. Việc nhanh, không tốn thời gian.';
-      if (p === 'seep') return 'Đào hố trong cát ẩm rồi chờ nước ngọt rỉ ra: mất 1 buổi, được 2 phần nước khá sạch mỗi ngày — không cần đi tới suối.';
+      if (p === 'seep') return `Đào hố trong cát ẩm rồi chờ nước ngọt rỉ ra: mất 1 buổi, được 2 phần nước khá sạch mỗi ngày — không cần đi tới suối.${drought}`;
       const r = s.regions.river;
       return `Đổ đầy các bình chứa bằng nước suối — việc nhanh, không tốn thời gian. Nước chưa xử lý có thể gây ngộ độc — nên đun sôi.${
         r.waterKnown && r.water === 'contaminated' ? ' ⚠️ Nước suối đang bị ô nhiễm!' : r.water === 'muddy' ? ' Nước đang đục sau mưa.' : ''
@@ -228,8 +229,8 @@ const actions: ActionDef[] = [
       const free = containerCap(s.inventory) - waterCount(s.inventory);
       if (p === 'vine') {
         ctx.flag('vineDay', s.day);
-        ctx.addItem('water_safe', Math.min(free, 2));
-        ctx.say('Bạn chặt những đoạn dây leo, nước trong vắt nhỏ giọt vào bình.');
+        ctx.addItem('water_safe', Math.min(free, s.flags.drought ? 1 : 2));
+        ctx.say(s.flags.drought ? 'Dây leo khô quắt vì hạn, chỉ rỉ ra được một ít nước.' : 'Bạn chặt những đoạn dây leo, nước trong vắt nhỏ giọt vào bình.');
         return;
       }
       if (p === 'pool') {
@@ -240,8 +241,8 @@ const actions: ActionDef[] = [
       }
       if (p === 'seep') {
         ctx.flag('seepDay', s.day);
-        ctx.addItem('water_raw', Math.min(free, 2), { risk: 0.06 });
-        ctx.say('Bạn đào sâu thêm, nước ngọt rỉ ra từ lớp cát ẩm.');
+        ctx.addItem('water_raw', Math.min(free, s.flags.drought ? 1 : 2), { risk: 0.06 });
+        ctx.say(s.flags.drought ? 'Hạn hán làm mạch nước gần cạn — đào mãi mới rỉ ra được một ít.' : 'Bạn đào sâu thêm, nước ngọt rỉ ra từ lớp cát ẩm.');
         return;
       }
       const r = s.regions.river;

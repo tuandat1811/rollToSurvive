@@ -36,7 +36,7 @@ export const CONSEQUENCE_PARAMS: Record<string, string[]> = {
   fire_out: ['region*'],
   river_muddy: [],
   location_state: ['loc*', 'state*'],
-  spawn_object: ['kind*', 'region', 'days'],
+  spawn_object: ['kind*', 'region', 'days', 'structure'],
   remove_object: ['uid*'],
   wreck_restock: ['items', 'count'],
   discover_location: ['loc*'],
