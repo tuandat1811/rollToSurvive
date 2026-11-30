@@ -4,6 +4,7 @@
 // Each object offers its own actions (shown on the location's action board).
 import { atLeastPartial, isSuccess } from '../engine/common.js';
 import { con } from '../engine/consequence.js';
+import { FIRE, lightFire } from './fire.js';
 import { type Ctx, countBoth, hasTag } from '../engine/ctx.js';
 import type { CheckSpec, GameState, Req, Tier, WorldObject } from '../engine/types.js';
 
@@ -163,7 +164,7 @@ const defs: ObjectDef[] = [
           if (isSuccess(tier)) con(ctx, 'gain_item', { item: 'resin', qty: tier === 'crit_success' ? 2 : 1 });
           const fire = ctx.s.structures.find((x) => x.id === 'campfire' && x.region === obj.region && !x.lit);
           if (fire) {
-            fire.lit = true;
+            lightFire(fire, FIRE.relightFuel);
             ctx.change('good', '🔥 Than hồng trong lõi cây nhóm lại lửa trại');
           }
           ctx.say('Bạn xẻ thân cây cháy sém thành từng khúc. Gỗ khô, cháy rất đượm.');

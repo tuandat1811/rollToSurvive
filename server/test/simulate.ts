@@ -1,5 +1,6 @@
 // Balance & robustness simulation: a heuristic bot plays many runs directly
 // against the engine. Usage: npm run sim -- [runs] [maxDays]
+import { diesTonight, fuelOf } from '../src/content/fire.js';
 import { ITEMS } from '../src/content/items.js';
 import { EVENT_META } from '../src/content/meta.js';
 import {
@@ -97,6 +98,7 @@ function step(s: GameState, rng: Rng): GameState {
     const goal =
       (s.vitals.energy < 20 && find('rest')) ||
       find('check_traps', 'treat') ||
+      (s.structures.some((f) => f.id === 'campfire' && f.region === s.location && f.lit && (fuelOf(f) <= 2 || diesTonight(fuelOf(f), s.slot))) && find('stoke_fire')) ||
       (water < 2 && find('collect_water', 'travel:river')) ||
       find('boil_water', 'cook') ||
       (food < 2 && s.vitals.hunger < 60 && find('forage', 'fish', 'travel:coast')) ||

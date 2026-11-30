@@ -1,5 +1,6 @@
 import type { ActionView, CheckView, ChoiceView, GameView, ItemView } from '../../../shared/types.js';
 import { GROUP_NAMES, actionSlots, raftRiskNotes } from '../content/actions.js';
+import { fuelOf } from '../content/fire.js';
 import { BALANCE, dcLabel } from '../content/balance.js';
 import { CONDITIONS } from '../content/conditions.js';
 import { RAFT_STAGES, RECIPES, STRUCTURES } from '../content/crafting.js';
@@ -298,7 +299,7 @@ export function buildView(id: string, s: GameState): GameView {
             .filter((x) => x.region === rid)
             .map((x) => {
               const sd = STRUCTURES.find((q) => q.id === x.id)!;
-              return { id: x.id, name: sd.name, icon: sd.icon, integrity: x.integrity, lit: x.lit, unfinished: x.unfinished };
+              return { id: x.id, name: sd.name, icon: sd.icon, integrity: x.integrity, lit: x.lit, fuel: x.id === 'campfire' ? fuelOf(x) : undefined, unfinished: x.unfinished };
             }),
           traps: s.traps.filter((t) => t.region === rid).length,
           water:

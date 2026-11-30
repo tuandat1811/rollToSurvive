@@ -24,6 +24,7 @@ import {
 import type { CheckSpec, GameState, Req, RegionId, Tier } from '../engine/types.js';
 import { RAFT_REGION, RAFT_STAGES, RECIPES, STRUCTURES } from './crafting.js';
 import { CONDITIONS } from './conditions.js';
+import { FIRE, diesTonight, fuelOf, fuelText, lightFire } from './fire.js';
 import { LOCATION_DEFS, REGION_DEFS, ROUTE_DEFS, SLOT_NAMES, WEATHER_DEFS } from './defs.js';
 import { ITEMS, itemName } from './items.js';
 import { traitDefs } from './traits.js';
@@ -1656,7 +1657,14 @@ const actions: ActionDef[] = [
         ctx.journal(`Lập căn cứ tại ${REGION_DEFS[loc].name}.`, 'milestone');
       }
       if (d.replaces) s.structures = s.structures.filter((x) => !(x.region === loc && x.id === d.replaces));
-      s.structures.push({ uid: ctx.nextUid(), id: p, region: loc, integrity: tier === 'partial' ? 60 : 100, lit: p === 'campfire' ? true : undefined });
+      s.structures.push({
+        uid: ctx.nextUid(),
+        id: p,
+        region: loc,
+        integrity: tier === 'partial' ? 60 : 100,
+        lit: p === 'campfire' ? true : undefined,
+        fuel: p === 'campfire' ? FIRE.lightFuel : undefined,
+      });
       ctx.change('good', `${d.icon} Đã xây ${d.name}${tier === 'partial' ? ' (chưa chắc chắn lắm, độ bền 60%)' : ''}`);
       if (p !== 'campfire') ctx.journal(`Xây ${d.name} tại ${REGION_DEFS[loc].name}.`, 'milestone');
     },
@@ -1669,7 +1677,7 @@ const actions: ActionDef[] = [
     desc: (s) =>
       `Nhóm một đống lửa ngay tại ${REGION_DEFS[here(s)].name} để nướng đồ ăn, đun sôi nước và sưởi ấm khi ngủ. ${
         countBoth(s, 'flint') ? 'Có đá lửa — nhóm dễ hơn nhiều.' : 'Không có đá lửa, phải dùi gỗ — khá khó (đá lửa nhặt được ở Dòng suối, Núi đá).'
-      } Mưa, gió lớn có thể làm lửa tắt.`,
+      } Lửa cháy khoảng ${FIRE.lightFuel} buổi (qua đêm tính ${FIRE.nightBurn} buổi); "Thêm củi" (không tốn buổi) để giữ lửa. Mưa, gió lớn có thể làm lửa tắt.`,
     hint: k('Mở: nấu ăn, đun sôi nước; ngủ ấm hơn'),
     energy: k(6),
     visible: (s) => !structuresAt(s, here(s), 'campfire').length,
@@ -1698,9 +1706,42 @@ const actions: ActionDef[] = [
         ctx.change('info', 'Thu hồi lại 2 gỗ');
         return;
       }
-      s.structures.push({ uid: ctx.nextUid(), id: 'campfire', region: here(s), integrity: tier === 'partial' ? 60 : 100, lit: true });
+      s.structures.push({ uid: ctx.nextUid(), id: 'campfire', region: here(s), integrity: tier === 'partial' ? 60 : 100, lit: true, fuel: FIRE.lightFuel });
       ctx.change('good', `🔥 Lửa trại đã cháy tại ${REGION_DEFS[here(s)].name}`);
       ctx.say('Ngọn lửa bén vào củi, tí tách cháy đều. Giờ bạn có thể nướng đồ ăn và đun nước.');
+    },
+  },
+  {
+    id: 'stoke_fire',
+    group: 'survival',
+    icon: k('🪵'),
+    name: k('Thêm củi vào lửa'),
+    desc: (s) => {
+      const f = structuresAt(s, here(s), 'campfire').find((x) => x.lit);
+      return `Bỏ thêm củi để lửa trại cháy lâu hơn. Việc nhanh, không tốn buổi: mỗi khúc gỗ giữ lửa thêm ${FIRE.perWood} buổi (tối đa ${FIRE.maxFuel}). Hiện lửa ${fuelText(f ? fuelOf(f) : 0)}.`;
+    },
+    hint: (s) => {
+      const f = structuresAt(s, here(s), 'campfire').find((x) => x.lit);
+      const fuel = f ? fuelOf(f) : 0;
+      return diesTonight(fuel, s.slot) ? `⚠️ Lửa sẽ tàn trong đêm nay → +${FIRE.perWood} buổi` : `Lửa ${fuelText(fuel)} → +${FIRE.perWood} buổi`;
+    },
+    slots: 0,
+    energy: k(1),
+    materials: k([{ id: 'wood', qty: 1 }]),
+    visible: (s) => structuresAt(s, here(s), 'campfire').some((f) => f.lit),
+    reqs: (s) => {
+      const f = structuresAt(s, here(s), 'campfire').find((x) => x.lit);
+      return [{ label: `Bếp lửa còn chỗ cho thêm củi (tối đa ${FIRE.maxFuel} buổi)`, met: !!f && fuelOf(f) + FIRE.perWood <= FIRE.maxFuel }];
+    },
+    priority: (s) => {
+      const f = structuresAt(s, here(s), 'campfire').find((x) => x.lit);
+      return f && (fuelOf(f) <= 2 || diesTonight(fuelOf(f), s.slot)) ? 72 : 8;
+    },
+    resolve: (ctx) => {
+      const f = structuresAt(ctx.s, here(ctx.s), 'campfire').find((x) => x.lit)!;
+      f.fuel = Math.min(FIRE.maxFuel, fuelOf(f) + FIRE.perWood);
+      ctx.say('Bạn chất thêm củi. Ngọn lửa bùng lên, tí tách cháy đều.');
+      ctx.change('good', `🔥 Lửa trại ${fuelText(f.fuel)}`);
     },
   },
   {
@@ -1708,8 +1749,8 @@ const actions: ActionDef[] = [
     group: 'survival',
     icon: k('🔥'),
     name: k('Nhóm lại lửa trại'),
-    desc: (s) => `Lửa trại đã tắt. ${countBoth(s, 'flint') ? 'Có đá lửa — dễ dàng.' : 'Không có đá lửa, phải dùi gỗ.'}`,
-    hint: k('Lửa trại cháy trở lại'),
+    desc: (s) => `Lửa trại đã tắt. ${countBoth(s, 'flint') ? 'Có đá lửa — dễ dàng.' : 'Không có đá lửa, phải dùi gỗ.'} Nhóm lại bằng 1 gỗ, cháy khoảng ${FIRE.relightFuel} buổi.`,
+    hint: k(`Lửa trại cháy trở lại (~${FIRE.relightFuel} buổi)`),
     energy: k(4),
     materials: k([{ id: 'wood', qty: 1 }]),
     visible: (s) => structuresAt(s, here(s), 'campfire').some((f) => !f.lit),
@@ -1731,8 +1772,8 @@ const actions: ActionDef[] = [
     priority: k(66),
     resolve: (ctx, tier) => {
       if (atLeastPartial(tier)) {
-        for (const f of structuresAt(ctx.s, here(ctx.s), 'campfire')) f.lit = true;
-        ctx.change('good', '🔥 Lửa trại đã cháy trở lại');
+        for (const f of structuresAt(ctx.s, here(ctx.s), 'campfire')) lightFire(f, FIRE.relightFuel);
+        ctx.change('good', `🔥 Lửa trại đã cháy trở lại (~${FIRE.relightFuel} buổi)`);
       } else ctx.say('Củi ẩm quá, lửa không bén.');
     },
   },

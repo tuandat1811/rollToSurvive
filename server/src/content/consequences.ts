@@ -320,7 +320,10 @@ const defs: ConsequenceDef[] = [
     desc: 'Lửa trại ở một vùng bị dập tắt.',
     requires: (s, p) => s.structures.some((x) => x.id === 'campfire' && x.lit && x.region === str(p, 'region')),
     apply: (ctx, p) => {
-      for (const f of ctx.s.structures) if (f.id === 'campfire' && f.region === str(p, 'region')) f.lit = false;
+      for (const f of ctx.s.structures) if (f.id === 'campfire' && f.region === str(p, 'region')) {
+        f.lit = false;
+        f.fuel = 0;
+      }
       ctx.change('bad', `🔥 Lửa trại ở ${regionName(str(p, 'region') as RegionId)} đã tắt`);
     },
   },

@@ -49,6 +49,9 @@ const SLIDES: Slide[] = [
             <b>Ăn, uống, cất đồ</b> và <b>đổ đầy bình ở suối</b> thì <b>không tốn thời gian</b> — với nước, cái giá là quãng đường tới nguồn nước.
           </li>
           <li>Sau buổi Tối, nhân vật ngủ qua đêm. Có lều và lửa trại thì hồi sức tốt hơn nhiều.</li>
+          <li>
+            Lửa trại cháy khoảng một ngày rồi tàn. <b>Thêm củi</b> (1 gỗ, không tốn buổi) để giữ lửa cháy tiếp.
+          </li>
         </ul>
         <p className="muted small">Thời gian là tài nguyên quý nhất: mỗi buổi dành cho việc này là bỏ lỡ việc khác.</p>
       </>

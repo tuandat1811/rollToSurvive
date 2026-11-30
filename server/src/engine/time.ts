@@ -1,5 +1,6 @@
 import { BALANCE } from '../content/balance.js';
 import { WEAK_POINT_DAMAGE } from '../content/events-batch01.js';
+import { FIRE, burnFires } from '../content/fire.js';
 import { REGION_DEFS, WEATHER_DEFS, WEATHER_MARKOV } from '../content/defs.js';
 import { ITEMS } from '../content/items.js';
 import { Ctx, fireLit, hasCondition, hasStructure, shelterAt, structuresAt } from './ctx.js';
@@ -33,6 +34,7 @@ function applyNeedsDamage(ctx: Ctx) {
 
 function endOfSlot(ctx: Ctx) {
   const s = ctx.s;
+  burnFires(ctx, 1);
   const thirstMult = WEATHER_DEFS[s.world.weather].thirst ?? 1;
   decay(ctx, 'hunger', D.hungerPerSlot);
   decay(ctx, 'thirst', D.thirstPerSlot * thirstMult +(hasCondition(s, 'illness') ? D.illnessThirstExtra : 0));
@@ -122,6 +124,8 @@ function night(ctx: Ctx) {
     }
     if (hasCondition(s, 'illness') && ctx.rng.chance(shelter ? 0.65 : 0.5)) ctx.reduceCondition('illness');
     if (hasCondition(s, 'exposure') && ((shelter && fire) || ctx.rng.chance(0.35))) ctx.removeCondition('exposure');
+    // the fire burns through the night (it warmed you if it was lit when you lay down)
+    burnFires(ctx, FIRE.nightBurn);
 
     runTrigger(ctx, 'night');
     if (s.world.misfortune) s.world.misfortune = Math.max(0, Math.round((s.world.misfortune * MISFORTUNE.nightKeep - MISFORTUNE.nightDrop) * 10) / 10);
@@ -249,6 +253,7 @@ function dayStart(ctx: Ctx) {
       const p = wd.fireOut ? wd.fireOut[covered ? 1 : 0] : 0;
       if (p && ctx.rng.chance(p)) {
         f.lit = false;
+        f.fuel = 0;
         ctx.change('bad', `🔥 Lửa trại ở ${REGION_DEFS[f.region].name} bị tắt (${wd.name.toLowerCase()})`);
       }
     }

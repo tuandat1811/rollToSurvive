@@ -20,7 +20,7 @@ export default function BasePanel({ view }: { view: GameView }) {
                 <span className="ic">{s.icon}</span>
                 <div className="nm">
                   {s.name}
-                  {s.id === 'campfire' && <span className="small faint"> {s.lit ? '· đang cháy' : '· đã tắt'}</span>}
+                  {s.id === 'campfire' && <span className="small faint"> {s.lit ? `· đang cháy, còn ~${s.fuel} buổi` : '· đã tắt'}</span>}
                 </div>
                 <Bar value={s.integrity} color={s.integrity < 40 ? 'var(--bad)' : 'var(--sea-2)'} />
               </div>

@@ -106,7 +106,7 @@ export default function ActionBoard({ view, onPick }: { view: GameView; onPick: 
           {region.structures.map((s, i) => (
             <span key={i} className="badge good" title={`Độ bền ${s.integrity}%`}>
               {s.icon} {s.name}
-              {s.id === 'campfire' ? (s.lit ? ' (đang cháy)' : ' (đã tắt)') : ''}
+              {s.id === 'campfire' ? (s.lit ? ` (đang cháy · còn ~${s.fuel} buổi)` : ' (đã tắt)') : ''}
               {s.unfinished ? ' (vá tạm)' : ''}
             </span>
           ))}

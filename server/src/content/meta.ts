@@ -98,6 +98,7 @@ export const ACTION_META: Record<string, ActionMeta> = {
   'build:fence': { code: 'ACT-BLD-006', tier: 2 },
   make_fire: { code: 'ACT-BLD-007', tier: 1 },
   relight_fire: { code: 'ACT-BLD-008', tier: 1 },
+  stoke_fire: { code: 'ACT-BLD-017', tier: 1 },
   repair: { code: 'ACT-BLD-009', tier: 2 },
   reinforce_shelter: { code: 'ACT-BLD-010', tier: 2 },
   secure_storage: { code: 'ACT-BLD-011', tier: 1 },

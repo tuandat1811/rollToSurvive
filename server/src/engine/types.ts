@@ -43,6 +43,8 @@ export interface StructureInst {
   region: RegionId;
   integrity: number;
   lit?: boolean;
+  /** campfire: time slots of burn left before it dies down (content/fire.ts) */
+  fuel?: number;
   /** patched only partially — needs more materials to finish the repair */
   unfinished?: boolean;
 }
