@@ -16,15 +16,6 @@ export default function TopBar({ view, onExit, onHelp, onEscape }: { view: GameV
           ))}
         </div>
       </div>
-      <div className="weather" title={view.weather.desc}>
-        <span className="w-icon">{view.weather.icon}</span>
-        <span>{view.weather.name}</span>
-        {view.forecast.map((f) => (
-          <span key={f.day} className="faint small" title="Dự báo">
-            → mai {f.icon} {f.name}
-          </span>
-        ))}
-      </div>
       {view.stormWarning && <span className="storm-warn">⚠️ Bão sắp tới!</span>}
       <div className="mini-vitals" aria-label="Sinh lực">
         {(
@@ -47,7 +38,7 @@ export default function TopBar({ view, onExit, onHelp, onEscape }: { view: GameV
         {view.baseRegion === view.location.id && <span className="badge good">⚑ Căn cứ</span>}
       </div>
       {view.status === 'playing' && !view.escape && (
-        <button className={`btn escape-btn ${ready ? 'ready' : ''}`} onClick={onEscape} title="Xem các cách thoát đảo, độ khó và hình phạt nếu thất bại">
+        <button className={`btn ghost sm escape-btn ${ready ? 'ready' : ''}`} onClick={onEscape} title="Xem các cách thoát đảo, độ khó và hình phạt nếu thất bại">
           ⛵ Thoát đảo
         </button>
       )}

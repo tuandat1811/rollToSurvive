@@ -15,19 +15,6 @@ export default function MapPanel({ view, onTravel }: { view: GameView; onTravel:
 
   return (
     <div className="card panel">
-      {view.traits.length > 0 && (
-        <div className="island-traits">
-          <div className="section-title">🎲 Hòn đảo lần này</div>
-          {view.traits.map((t) => (
-            <div key={t.id} className={`trait trait-${t.mood}`}>
-              <b>
-                {t.icon} {t.name}
-              </b>
-              <span>{t.desc}</span>
-            </div>
-          ))}
-        </div>
-      )}
       <div className="map-wrap">
         <svg viewBox="0 0 960 720" role="img" aria-label="Bản đồ hòn đảo">
           <defs>
@@ -203,6 +190,21 @@ export default function MapPanel({ view, onTravel }: { view: GameView; onTravel:
           </div>
         )}
       </div>
+      {view.traits.length > 0 && (
+        <details className="island-traits">
+          <summary>
+            Hòn đảo lần này · {view.traits.map((t) => `${t.icon} ${t.name}`).join(' · ')}
+          </summary>
+          {view.traits.map((t) => (
+            <div key={t.id} className={`trait trait-${t.mood}`}>
+              <b>
+                {t.icon} {t.name}
+              </b>
+              <span>{t.desc}</span>
+            </div>
+          ))}
+        </details>
+      )}
     </div>
   );
 }

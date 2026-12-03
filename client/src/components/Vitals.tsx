@@ -9,12 +9,31 @@ const VITALS = [
   { id: 'energy', name: 'Năng lượng', icon: '⚡', color: 'var(--energy)', hint: 'Tiêu hao theo hành động. Hồi khi nghỉ và ngủ. Thấp: kiểm tra bị trừ điểm.' },
 ] as const;
 
-export default function Vitals({ view, act }: { view: GameView; act: Act }) {
+type Consumable = ItemView & { from: 'inv' | 'storage' };
+
+/** stacks of the same food in the same place (they differ only by freshness) become one row */
+function mergeStacks(items: Consumable[]): Consumable[] {
+  const out = new Map<string, Consumable>();
+  for (const i of items) {
+    const k = `${i.id}|${i.from}`;
+    const prev = out.get(k);
+    if (!prev) out.set(k, { ...i });
+    else {
+      prev.qty += i.qty;
+      // show when the first of them spoils
+      if (i.spoilsIn !== undefined) prev.spoilsIn = prev.spoilsIn === undefined ? i.spoilsIn : Math.min(prev.spoilsIn, i.spoilsIn);
+      prev.risky = prev.risky || i.risky;
+    }
+  }
+  return [...out.values()];
+}
+
+export default function Vitals({ view, act, onOpenCharacter }: { view: GameView; act: Act; onOpenCharacter?: () => void }) {
   const atBase = view.baseRegion === view.location.id;
-  const consumables: (ItemView & { from: 'inv' | 'storage' })[] = [
+  const consumables = mergeStacks([
     ...view.inventory.filter((i) => i.usable).map((i) => ({ ...i, from: 'inv' as const })),
     ...(atBase ? view.storage.filter((i) => i.usable).map((i) => ({ ...i, from: 'storage' as const })) : []),
-  ];
+  ]);
   const playing = view.status === 'playing';
 
   return (
@@ -46,6 +65,11 @@ export default function Vitals({ view, act }: { view: GameView; act: Act }) {
             ))}
           </div>
         )}
+        {view.attrPoints > 0 && onOpenCharacter && (
+          <button className="attr-nudge" onClick={onOpenCharacter}>
+            ⭐ {view.attrPoints} điểm thuộc tính chưa dùng — mở Nhân vật
+          </button>
+        )}
       </div>
 
       <div className="card panel">
@@ -66,7 +90,9 @@ export default function Vitals({ view, act }: { view: GameView; act: Act }) {
               <div className="sub">
                 <span>{i.restores}</span>
                 {i.from === 'storage' && <span>📦 trong kho</span>}
-                {i.spoilsIn !== undefined && <span>{i.spoilsIn <= 1 ? '⚠️ sắp hỏng' : `hỏng sau ${i.spoilsIn} ngày`}</span>}
+                {i.spoilsIn !== undefined && (
+                  <span>{i.spoilsIn <= 1 ? '⚠️ sắp hỏng' : i.qty > 1 ? `phần đầu hỏng sau ${i.spoilsIn} ngày` : `hỏng sau ${i.spoilsIn} ngày`}</span>
+                )}
                 {i.risky && <span style={{ color: 'var(--warn)' }}>⚠️ có thể gây bệnh</span>}
               </div>
             </div>

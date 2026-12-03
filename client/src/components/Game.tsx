@@ -18,7 +18,7 @@ import ResultModal from './ResultModal.tsx';
 import TopBar from './TopBar.tsx';
 import Vitals from './Vitals.tsx';
 
-type SideTab = 'map' | 'inv' | 'base' | 'journal';
+type SideTab = 'map' | 'inv' | 'base' | 'char' | 'journal';
 type MobileTab = 'actions' | 'status' | 'map' | 'inv' | 'journal';
 
 export type Act =(path: string, body: Record<string, unknown>, opts?: { quiet?: boolean }) => Promise<boolean>;
@@ -73,7 +73,14 @@ export default function Game({ initial, onExit, onNew }: { initial: GameView; on
           const txt = v.last?.changes.map((c) => c.text).join(' · ');
           if (txt) setToast({ text: txt, kind: 'ok' });
           if (v.last && (v.last.narrative.length || v.last.notices.length)) setResult(v.last);
-        } else if (v.last) setResult(v.last);
+        } else if (v.last) {
+          // a quick job with nothing to roll and nothing new happening (add wood, fill bottles…)
+          // only needs a passing note, not a dialog to dismiss
+          const small =
+            path === 'action' && !v.last.roll && !v.last.notices.length && v.last.timeAdvanced === 0 && !v.pending && !v.escape && v.status === 'playing';
+          if (small) setToast({ text: [`${v.last.icon} ${v.last.title}`, ...v.last.changes.map((c) => c.text)].join(' · '), kind: 'ok' });
+          else setResult(v.last);
+        }
         return true;
       } catch (e) {
         if (e instanceof ApiError && e.view) setView(e.view);
@@ -89,7 +96,7 @@ export default function Game({ initial, onExit, onNew }: { initial: GameView; on
   const ended = view.status !== 'playing';
   const pickSide = (t: SideTab) => {
     setSide(t);
-    setMobile(t === 'base' ? 'inv' : (t as MobileTab));
+    setMobile(t === 'base' ? 'inv' : t === 'char' ? 'status' : (t as MobileTab));
   };
 
   return (
@@ -102,8 +109,24 @@ export default function Game({ initial, onExit, onNew }: { initial: GameView; on
       />
       <div className="layout">
         <div className="col" data-hidden={mobile !== 'status'}>
-          <Vitals view={view} act={act} />
-          <CharacterPanel view={view} act={act} />
+          <Vitals
+            view={view}
+            act={act}
+            onOpenCharacter={() => {
+              pickSide('char');
+              // phones: the sheet sits further down this same tab (hidden, and so skipped, on desktop);
+              // bring its top just below the sticky top bar
+              const sheet = document.querySelector('.only-narrow .card');
+              if (sheet && sheet.getClientRects().length) {
+                const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+                window.scrollBy(0, sheet.getBoundingClientRect().top - bar - 8);
+              }
+            }}
+          />
+          {/* phones: the status tab also holds the character sheet (desktop keeps it in the side tabs) */}
+          <div className="only-narrow">
+            <CharacterPanel view={view} act={act} />
+          </div>
         </div>
         <div className="col" data-hidden={mobile !== 'actions'}>
           <WeatherCard view={view} />
@@ -116,6 +139,7 @@ export default function Game({ initial, onExit, onNew }: { initial: GameView; on
                 ['map', 'Bản đồ'],
                 ['inv', 'Hành trang'],
                 ['base', 'Căn cứ'],
+                ['char', view.attrPoints > 0 ? 'Nhân vật •' : 'Nhân vật'],
                 ['journal', 'Nhật ký'],
               ] as [SideTab, string][]
             ).map(([k, label]) => (
@@ -135,6 +159,7 @@ export default function Game({ initial, onExit, onNew }: { initial: GameView; on
           )}
           {side === 'inv' && <InventoryPanel view={view} act={act} />}
           {side === 'base' && <BasePanel view={view} />}
+          {side === 'char' && <CharacterPanel view={view} act={act} />}
           {side === 'journal' && <JournalPanel view={view} />}
         </div>
       </div>
