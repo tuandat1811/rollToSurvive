@@ -114,6 +114,9 @@ function step(s: GameState, rng: Rng): GameState {
 const results: { status: string; day: number; ending?: string; cause?: string }[] = [];
 const sourceCount: Record<string, number> = {};
 const eventCount: Record<string, number> = {};
+/** variety: events met in days 2–5, and distinct events per run in the first 10 days */
+const earlyCount: Record<string, number> = {};
+let distinct10 = 0;
 /** Event Card load: cards shown, cards asking for time, slots spent on card choices, slots played */
 const cards = { shown: 0, askedTime: 0, slotsSpent: 0, slotsPlayed: 0 };
 const conCount: Record<string, number> = {};
@@ -138,7 +141,10 @@ for (let i = 0; i < RUNS; i++) {
     const src = EVENT_META[h.id]?.source ?? '?';
     sourceCount[src] = (sourceCount[src] ?? 0) + 1;
     eventCount[h.id] = (eventCount[h.id] ?? 0) + 1;
+    const day = Math.floor(h.at / 4) + 1;
+    if (day >= 2 && day <= 5) earlyCount[h.id] = (earlyCount[h.id] ?? 0) + 1;
   }
+  distinct10 += new Set(s.history.filter((h) => h.at < 40).map((h) => h.id)).size;
   for (const c of s.conLog ?? []) conCount[c.code] = (conCount[c.code] ?? 0) + 1;
 }
 
@@ -158,6 +164,9 @@ const daysPlayed = cards.slotsPlayed / 4;
 console.log(
   `event cards: ${(cards.shown / daysPlayed).toFixed(2)}/day (asking for time: ${(cards.askedTime / daysPlayed).toFixed(2)}/day) · slots spent on card choices: ${((cards.slotsSpent / cards.slotsPlayed) * 100).toFixed(1)}%`,
 );
+const early = Object.entries(earlyCount).sort((a, b) => b[1] - a[1]);
+const earlyTotal = early.reduce((a, [, n]) => a + n, 0);
+console.log(`variety: ${(distinct10 / RUNS).toFixed(1)} distinct events in the first 10 days · days 2–5 top: ${early.slice(0, 5).map(([id, n]) => `${id} ${Math.round((n / earlyTotal) * 100)}%`).join(', ')}`);
 // SIM_EVENTS=a,b,c prints how often those events fired
 if (process.env.SIM_EVENTS) console.log('watched events (total):', Object.fromEntries(process.env.SIM_EVENTS.split(',').map((id) => [id, eventCount[id] ?? 0])));
 console.log('distinct consequences used:', Object.keys(conCount).length, '· top:', Object.entries(conCount).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k}×${v}`).join(' '));

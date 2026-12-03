@@ -167,9 +167,10 @@ export const ACTION_EVENTS: EventDef[] = [
     risk: 2,
     trigger: 'after_action',
     onAction: ['climb_lookout', 'gather', 'explore', 'forage'],
-    cooldownDays: 3,
+    cooldownDays: 5,
     eligible: at('mountain', 'cape', 'coast'),
-    weight: (s) => (s.location === 'mountain' ? 2 : 1),
+    // a cliff thing: common on the mountain, rare on the beach rocks
+    weight: (s) => (s.location === 'mountain' ? 2 : s.location === 'cape' ? 1 : 0.5),
     text: () => 'Bạn trông thấy một tổ chim biển đầy trứng trên một mỏm đá chênh vênh. Chim bố mẹ đang lượn vòng phía trên, kêu inh ỏi.',
     choices: () => [
       {

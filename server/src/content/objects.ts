@@ -141,6 +141,38 @@ const defs: ObjectDef[] = [
       },
     ],
   },
+  // ---- left behind by Event Batch 02
+  {
+    id: 'sealed_locker',
+    name: 'Tủ sắt khóa kín',
+    icon: '🗄️',
+    desc: 'Tủ sắt nhỏ lôi ra từ xác tàu, khóa kín, gỉ sét. Bên trong có đồ — phải cạy mới mở được.',
+    actions: [
+      {
+        id: 'pry',
+        label: 'Cạy tủ sắt',
+        icon: '🔧',
+        desc: 'Dùng lưỡi dao hoặc rìu nạy bản lề gỉ. Mạnh tay quá có thể gãy dụng cụ.',
+        hint: 'Có thể là pháo sáng, hộp sơ cứu, dầu đèn hoặc la bàn',
+        energy: 6,
+        reqs: (s) => [{ label: 'Có dao hoặc rìu để cạy', met: hasTag(s, 'knife') || hasTag(s, 'axe') }],
+        check: () => ({ label: 'Cạy bản lề', attr: 'STR', skill: 'crafting', dc: 13 }),
+        resolve: (ctx, tier, obj) => {
+          if (!atLeastPartial(tier)) {
+            ctx.say('Bản lề gỉ không chịu nhúc nhích.');
+            if (tier === 'crit_failure') con(ctx, 'tool_wear', { tag: hasTag(ctx.s, 'knife') ? 'knife' : 'axe', wear: 8 });
+            return;
+          }
+          const loot = ['flare', 'first_aid', 'lamp_oil', 'compass'].filter((id) => !ctx.s.inventory.some((x) => x.id === id));
+          con(ctx, 'gain_item', { item: loot.length ? ctx.rng.pick(loot) : 'canned' });
+          if (isSuccess(tier)) con(ctx, 'gain_item', { item: ctx.rng.pick(['canned', 'bandage', 'rope']) });
+          ctx.say('Cánh tủ bật ra với một tiếng rít. Đồ bên trong vẫn khô ráo nhờ lớp gioăng cao su.');
+          ctx.journal('Cạy được tủ sắt lôi ra từ xác tàu.', 'discovery');
+          con(ctx, 'remove_object', { uid: obj.uid });
+        },
+      },
+    ],
+  },
   // ---- left behind by Event Batch 01
   {
     id: 'struck_tree',

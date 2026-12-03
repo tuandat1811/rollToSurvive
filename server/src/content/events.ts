@@ -14,6 +14,7 @@ import { ACTION_EVENTS } from './events-action.js';
 import { CONTROL_EVENTS } from './events-control.js';
 import { EXPEDITION_EVENTS } from './events-expedition.js';
 import { BATCH01_EVENTS } from './events-batch01.js';
+import { BATCH02_EVENTS } from './events-batch02.js';
 import { DATA_EVENTS } from './data/loader.js';
 import { con } from '../engine/consequence.js';
 import { ITEMS } from './items.js';
@@ -186,7 +187,14 @@ export function signalChoices(s: GameState, opts: { bonus: number; plane?: boole
     desc: 'Không có gì trong tay — chỉ còn hy vọng. Khả năng rất thấp.',
     slots: 1,
     energy: 6,
-    check: { label: 'Vẫy gọi trong tuyệt vọng', attr: 'PER', skill: 'survival', dc: opts.plane ? 24 : 23, tags, mods: mods([]) },
+    check: {
+      label: 'Vẫy gọi trong tuyệt vọng',
+      attr: 'PER',
+      skill: 'survival',
+      dc: opts.plane ? 24 : 23,
+      tags,
+      mods: mods([s.flags.conchHorn ? { label: '📯 Tù và ốc', value: 3 } : null]),
+    },
     resolve: (ctx, tier) => onResult(ctx, tier, 'Bạn vẫy gọi đến khản cổ'),
   });
   out.push(ignore('Để họ đi', 'Bạn lặng lẽ nhìn theo cho tới khi nó khuất hẳn.'));
@@ -829,7 +837,7 @@ const STRUCT_NAMES: Record<string, string> = {
   signal_pyre: 'Đống lửa tín hiệu',
 };
 
-const CODE_EVENTS = [...list, ...EXTRA_EVENTS, ...CHAIN_EVENTS, ...ACTION_EVENTS, ...CONTROL_EVENTS, ...EXPEDITION_EVENTS, ...BATCH01_EVENTS];
+const CODE_EVENTS = [...list, ...EXTRA_EVENTS, ...CHAIN_EVENTS, ...ACTION_EVENTS, ...CONTROL_EVENTS, ...EXPEDITION_EVENTS, ...BATCH01_EVENTS, ...BATCH02_EVENTS];
 /** events defined in code (data-pack events must not reuse these ids) */
 export const CODE_EVENT_IDS = new Set(CODE_EVENTS.map((e) => e.id));
 export const EVENTS: Record<string, EventDef> = Object.fromEntries([...CODE_EVENTS, ...DATA_EVENTS].map((e) => [e.id, e]));
