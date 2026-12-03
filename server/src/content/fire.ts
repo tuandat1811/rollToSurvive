@@ -22,9 +22,11 @@ export const FIRE = {
 /** fuel left on a lit fire (old saves had no fuel: they count as freshly lit) */
 export const fuelOf = (f: StructureInst) => (f.lit ? (f.fuel ?? FIRE.lightFuel) : 0);
 
-export function lightFire(f: StructureInst, fuel: number) {
+/** light (or relight) a fire with `fuel` slots of burn; `now` is the slot it is lit in */
+export function lightFire(f: StructureInst, fuel: number, now: number) {
   f.lit = true;
   f.fuel = Math.min(FIRE.maxFuel, Math.max(fuelOf(f), fuel));
+  f.litAt = now;
 }
 
 /** "còn ~5 buổi" — how long a fire keeps burning without more wood */
@@ -33,10 +35,15 @@ export const fuelText = (fuel: number) => (fuel <= 0 ? 'đã tắt' : `còn chá
 /** in the evening: will this fire burn through the coming night without another log? */
 export const diesTonight = (fuel: number, slot: number) => slot === 3 && fuel > 0 && fuel <= 1 + FIRE.nightBurn;
 
-/** burn `slots` of fuel on every lit fire; fires that run dry die down */
-export function burnFires(ctx: Ctx, slots: number) {
+/**
+ * Burn `slots` of fuel on every lit fire; fires that run dry die down. A fire lit during
+ * the slot that is ending burns nothing for it: lighting it was that slot's work, so a fire
+ * relit in the evening still has its fuel for the night.
+ */
+export function burnFires(ctx: Ctx, slots: number, overnight = false) {
   for (const f of ctx.s.structures) {
     if (f.id !== 'campfire' || !f.lit) continue;
+    if (!overnight && f.litAt === ctx.now) continue;
     const before = fuelOf(f);
     f.fuel = Math.max(0, before - slots);
     if (f.fuel <= 0) {

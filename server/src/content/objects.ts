@@ -196,7 +196,7 @@ const defs: ObjectDef[] = [
           if (isSuccess(tier)) con(ctx, 'gain_item', { item: 'resin', qty: tier === 'crit_success' ? 2 : 1 });
           const fire = ctx.s.structures.find((x) => x.id === 'campfire' && x.region === obj.region && !x.lit);
           if (fire) {
-            lightFire(fire, FIRE.relightFuel);
+            lightFire(fire, FIRE.relightFuel, ctx.now);
             ctx.change('good', '🔥 Than hồng trong lõi cây nhóm lại lửa trại');
           }
           ctx.say('Bạn xẻ thân cây cháy sém thành từng khúc. Gỗ khô, cháy rất đượm.');

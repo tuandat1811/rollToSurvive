@@ -116,3 +116,47 @@ describe('the evening reminder', () => {
     expect(a.priority).toBeGreaterThan(50);
   });
 });
+
+describe('relighting a dead fire', () => {
+  const deadFire = (slot: number) => {
+    const s = withFire(0);
+    fire(s).lit = false;
+    s.slot = slot;
+    s.baseRegion = 'coast';
+    s.inventory.push({ id: 'wood', qty: 6 }, { id: 'flint', qty: 1 }, { id: 'water_raw', qty: 2 }, { id: 'tin_can', qty: 1 });
+    return s;
+  };
+  const relight = (s: GameState) => {
+    for (let i = 0; i < 8 && !fire(s).lit; i++) {
+      s.vitals.energy = 100;
+      s.pending = null;
+      s = performAction(s, 'relight_fire').state;
+    }
+    return s;
+  };
+
+  it('the slot spent lighting it burns no fuel', () => {
+    let s = deadFire(0);
+    s = relight(s);
+    expect(fuelOf(fire(s))).toBe(FIRE.relightFuel);
+  });
+
+  it('relit in the evening, it still burns in the morning — and the water can be boiled', () => {
+    let s = deadFire(3);
+    s.vitals.energy = 100;
+    // with flint (+5) relighting always gets at least a partial success
+    s = performAction(s, 'relight_fire').state;
+    s.pending = null;
+    expect(s.slot).toBe(0);
+    expect(fire(s).lit).toBe(true);
+    const boil = buildView('t', s).actions.find((a) => a.id === 'boil_water')!;
+    expect(boil.available).toBe(true);
+  });
+
+  it('with raw water and the fire out, the relight card says what it is for', () => {
+    const s = deadFire(1);
+    const a = buildView('t', s).actions.find((x) => x.id === 'relight_fire')!;
+    expect(a.hint).toMatch(/đun nước/);
+    expect(a.priority).toBeGreaterThan(70);
+  });
+});

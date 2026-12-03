@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ActionView, GameView } from '../../../shared/types.ts';
 import { MetaLine } from './ui.tsx';
 
@@ -47,11 +47,10 @@ function writeShowLocked(on: boolean) {
 const LONG_DESC = 70;
 
 export default function ActionBoard({ view, onPick }: { view: GameView; onPick: (a: ActionView) => void }) {
-  // two views: every action (in sections per group) or the suggested few
-  const [mode, setMode] = useState<'all' | 'suggest'>('all');
+  // what the board shows: every action (in sections per group), the suggested few, or one group
+  const [mode, setMode] = useState<string>('all');
   const [showLocked, setShowLockedState] = useState(readShowLocked);
   const [descOpen, setDescOpen] = useState(false);
-  const [jump, setJump] = useState<string | null>(null);
   const setShowLocked = (on: boolean) => {
     setShowLockedState(on);
     writeShowLocked(on);
@@ -78,36 +77,21 @@ export default function ActionBoard({ view, onPick }: { view: GameView; onPick: 
 
   // doable actions first inside each section; locked ones only when asked for
   const byAvail = (items: ActionView[]) => [...items].sort((a, b) => Number(b.available) - Number(a.available));
-  const sections = groups
+  const allSections = groups
     .map((g) => ({ ...g, items: byAvail(g.items).filter((a) => showLocked || a.available) }))
     .filter((g) => g.items.length > 0);
+  // a group chip filters the board down to that group (back to "all" if it has nothing left)
+  const picked = allSections.find((g) => g.id === mode);
+  const board = mode === 'suggest' ? 'suggest' : picked ? 'group' : 'all';
+  const sections = board === 'group' ? [picked!] : allSections;
+  // locked actions in what is being looked at (one group, or the whole board)
+  const scope = board === 'group' ? groups.find((g) => g.id === mode)?.items ?? [] : view.actions;
+  const lockedCount = scope.filter((a) => !a.available).length;
   const availCount = view.actions.filter((a) => a.available).length;
-  const lockedCount = view.actions.length - availCount;
   const region = view.map.regions.find((r) => r.here)!;
   const longDesc = view.location.desc.length > LONG_DESC;
 
-  // group chips jump to their section (switching to "all" first if needed)
-  const jumpTo = (id: string) => {
-    setMode('all');
-    setJump(id);
-  };
-  useEffect(() => {
-    if (!jump || mode !== 'all') return;
-    // instant, on the next frame: a smooth scroll gets cancelled by the click that started it
-    const id = jump;
-    requestAnimationFrame(() => {
-      const el = document.getElementById(`sec-${id}`);
-      if (!el) return;
-      el.scrollIntoView({ block: 'start' });
-      // on phones the page itself scrolls under a tall sticky top bar: keep the title below it
-      const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
-      const top = el.getBoundingClientRect().top;
-      if (top < bar + 8) window.scrollBy(0, top - bar - 8);
-    });
-    setJump(null);
-  }, [jump, mode]);
-
-  const nothing = mode === 'suggest' ? suggested.length === 0 : sections.length === 0;
+  const nothing = board === 'suggest' ? suggested.length === 0 : sections.length === 0;
 
   return (
     <>
@@ -162,15 +146,20 @@ export default function ActionBoard({ view, onPick }: { view: GameView; onPick: 
 
       <div className="card board">
         <div className="chips" role="toolbar" aria-label="Lọc hành động">
-          <button className={`chip ${mode === 'all' ? 'on' : ''}`} onClick={() => setMode('all')}>
+          <button className={`chip ${board === 'all' ? 'on' : ''}`} onClick={() => setMode('all')}>
             Tất cả <span className="n">{availCount}</span>
           </button>
-          <button className={`chip ${mode === 'suggest' ? 'on' : ''}`} onClick={() => setMode('suggest')}>
+          <button className={`chip ${board === 'suggest' ? 'on' : ''}`} onClick={() => setMode('suggest')}>
             Đề xuất
           </button>
           <span className="chip-sep" aria-hidden />
-          {sections.map((g) => (
-            <button key={g.id} className="chip jump" onClick={() => jumpTo(g.id)} title={`Tới nhóm ${g.name}`}>
+          {allSections.map((g) => (
+            <button
+              key={g.id}
+              className={`chip group ${board === 'group' && picked?.id === g.id ? 'on' : ''}`}
+              onClick={() => setMode(mode === g.id ? 'all' : g.id)}
+              title={`Chỉ xem nhóm ${g.name}`}
+            >
               {g.name}
               <span className="n">{g.items.filter((a) => a.available).length}</span>
             </button>
@@ -180,7 +169,7 @@ export default function ActionBoard({ view, onPick }: { view: GameView; onPick: 
         {view.status === 'playing' && nothing && (
           <div className="empty">{view.pending || view.escape ? 'Hãy giải quyết tình huống đang diễn ra.' : 'Không có hành động khả dụng lúc này.'}</div>
         )}
-        {mode === 'all' ? (
+        {board !== 'suggest' ? (
           sections.map((g) => (
             <section key={g.id} id={`sec-${g.id}`} className="board-section">
               <div className="section-title">
@@ -200,7 +189,7 @@ export default function ActionBoard({ view, onPick }: { view: GameView; onPick: 
             ))}
           </div>
         )}
-        {mode === 'all' && lockedCount > 0 && (
+        {board !== 'suggest' && lockedCount > 0 && (
           <div style={{ marginTop: 10, textAlign: 'center' }}>
             <button className="btn ghost sm" onClick={() => setShowLocked(!showLocked)}>
               {showLocked ? 'Ẩn hành động chưa đủ điều kiện' : `Hiện ${lockedCount} hành động chưa đủ điều kiện`}

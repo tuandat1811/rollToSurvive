@@ -125,7 +125,7 @@ function night(ctx: Ctx) {
     if (hasCondition(s, 'illness') && ctx.rng.chance(shelter ? 0.65 : 0.5)) ctx.reduceCondition('illness');
     if (hasCondition(s, 'exposure') && ((shelter && fire) || ctx.rng.chance(0.35))) ctx.removeCondition('exposure');
     // the fire burns through the night (it warmed you if it was lit when you lay down)
-    burnFires(ctx, FIRE.nightBurn);
+    burnFires(ctx, FIRE.nightBurn, true);
 
     runTrigger(ctx, 'night');
     if (s.world.misfortune) s.world.misfortune = Math.max(0, Math.round((s.world.misfortune * MISFORTUNE.nightKeep - MISFORTUNE.nightDrop) * 10) / 10);

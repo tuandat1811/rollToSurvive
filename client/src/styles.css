@@ -556,8 +556,8 @@ p { margin: 0 0 8px; }
 .link-btn:hover { text-decoration: underline; }
 /* group chips jump to their section */
 .chip-sep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
-.chip.jump { border-color: transparent; background: var(--panel-2); font-weight: 500; }
-.chip.jump:hover { border-color: var(--line); color: var(--text); }
+.chip.group { font-weight: 500; }
+.chip.group:hover:not(.on) { color: var(--text); }
 .board-section { scroll-margin-top: 76px; }
 @media (max-width: 900px) {
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -14px; margin-right: -14px; padding: 0 14px 2px; }
@@ -594,7 +594,7 @@ p { margin: 0 0 8px; }
 .weather-strip { border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; }
 .chip { border-color: transparent; background: var(--panel-2); }
 .chip.on { border-color: var(--sand); }
-.chip.jump { font-weight: 500; }
+
 .action:hover, .choice:hover:not(:disabled) { border-color: var(--sand); }
 .action.followup { border-color: rgba(233, 196, 106, 0.45); }
 /* keyboard focus stays visible now that most outlines are gone */

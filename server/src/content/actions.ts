@@ -1664,6 +1664,7 @@ const actions: ActionDef[] = [
         integrity: tier === 'partial' ? 60 : 100,
         lit: p === 'campfire' ? true : undefined,
         fuel: p === 'campfire' ? FIRE.lightFuel : undefined,
+        litAt: p === 'campfire' ? ctx.now : undefined,
       });
       ctx.change('good', `${d.icon} Đã xây ${d.name}${tier === 'partial' ? ' (chưa chắc chắn lắm, độ bền 60%)' : ''}`);
       if (p !== 'campfire') ctx.journal(`Xây ${d.name} tại ${REGION_DEFS[loc].name}.`, 'milestone');
@@ -1706,7 +1707,7 @@ const actions: ActionDef[] = [
         ctx.change('info', 'Thu hồi lại 2 gỗ');
         return;
       }
-      s.structures.push({ uid: ctx.nextUid(), id: 'campfire', region: here(s), integrity: tier === 'partial' ? 60 : 100, lit: true, fuel: FIRE.lightFuel });
+      s.structures.push({ uid: ctx.nextUid(), id: 'campfire', region: here(s), integrity: tier === 'partial' ? 60 : 100, lit: true, fuel: FIRE.lightFuel, litAt: ctx.now });
       ctx.change('good', `🔥 Lửa trại đã cháy tại ${REGION_DEFS[here(s)].name}`);
       ctx.say('Ngọn lửa bén vào củi, tí tách cháy đều. Giờ bạn có thể nướng đồ ăn và đun nước.');
     },
@@ -1750,7 +1751,11 @@ const actions: ActionDef[] = [
     icon: k('🔥'),
     name: k('Nhóm lại lửa trại'),
     desc: (s) => `Lửa trại đã tắt. ${countBoth(s, 'flint') ? 'Có đá lửa — dễ dàng.' : 'Không có đá lửa, phải dùi gỗ.'} Nhóm lại bằng 1 gỗ, cháy khoảng ${FIRE.relightFuel} buổi.`,
-    hint: k(`Lửa trại cháy trở lại (~${FIRE.relightFuel} buổi)`),
+    // boiling and cooking are locked (and so hidden) while the fire is out: say what relighting is for
+    hint: (s) => {
+      const needs = [countBoth(s, 'water_raw') > 0 && 'đun nước', rawCookable(s).length > 0 && 'nấu ăn'].filter(Boolean);
+      return `Lửa trại cháy trở lại (~${FIRE.relightFuel} buổi)${needs.length ? ` — để ${needs.join(', ')}` : ''}`;
+    },
     energy: k(4),
     materials: k([{ id: 'wood', qty: 1 }]),
     visible: (s) => structuresAt(s, here(s), 'campfire').some((f) => !f.lit),
@@ -1769,10 +1774,10 @@ const actions: ActionDef[] = [
         dryWood(s) && { label: 'Củi khô dự trữ', value: 1 },
       ),
     }),
-    priority: k(66),
+    priority: (s) => (countBoth(s, 'water_raw') > 0 || rawCookable(s).length > 0 ? 82 : 66),
     resolve: (ctx, tier) => {
       if (atLeastPartial(tier)) {
-        for (const f of structuresAt(ctx.s, here(ctx.s), 'campfire')) lightFire(f, FIRE.relightFuel);
+        for (const f of structuresAt(ctx.s, here(ctx.s), 'campfire')) lightFire(f, FIRE.relightFuel, ctx.now);
         ctx.change('good', `🔥 Lửa trại đã cháy trở lại (~${FIRE.relightFuel} buổi)`);
       } else ctx.say('Củi ẩm quá, lửa không bén.');
     },

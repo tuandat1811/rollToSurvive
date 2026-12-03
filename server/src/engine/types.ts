@@ -45,6 +45,8 @@ export interface StructureInst {
   lit?: boolean;
   /** campfire: time slots of burn left before it dies down (content/fire.ts) */
   fuel?: number;
+  /** campfire: the slot it was (re)lit in — that slot's work was the lighting, so it burns no fuel */
+  litAt?: number;
   /** patched only partially — needs more materials to finish the repair */
   unfinished?: boolean;
 }
