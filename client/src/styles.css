@@ -213,13 +213,12 @@ p { margin: 0 0 8px; }
   padding: 16px 18px; position: relative; overflow: hidden;
   background: linear-gradient(135deg, var(--panel-2), var(--panel));
 }
-.location .scene { position: absolute; right: -6px; top: -14px; font-size: 92px; opacity: 0.16; pointer-events: none; }
-.location h2 { font-size: 24px; display: flex; align-items: center; gap: 10px; }
+.location h2 { font-size: 20px; display: flex; align-items: center; gap: 8px; }
 .location .desc { color: var(--text-dim); margin-top: 6px; max-width: 640px; }
 .location .tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
 
 .board { padding: 14px; }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .chip {
   padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent;
   font-size: 12.5px; font-weight: 600; color: var(--text-dim);
@@ -528,3 +527,57 @@ p { margin: 0 0 8px; }
 .board-section .section-title { margin-bottom: 8px; }
 .esc-chance { margin: 6px 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line-soft); font-size: 14px; }
 .esc-chance b { color: var(--sand); font-size: 16px; }
+
+/* ---------------------------------------------------------- UI clean-up, phase 1 */
+/* weather: one slim strip instead of a card */
+.weather-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px;
+  border-radius: 10px; background: var(--panel); border: 1px solid var(--line-soft); border-left: 3px solid var(--line);
+  font-size: 13px;
+}
+.weather-strip.mood-good { border-left-color: var(--good); }
+.weather-strip.mood-bad { border-left-color: var(--warn); }
+.weather-strip.mood-danger { border-left-color: var(--bad); background: linear-gradient(90deg, rgba(239, 107, 91, 0.12), var(--panel)); }
+.ws-name { font-weight: 700; white-space: nowrap; }
+.ws-mood { font-size: 12px; color: var(--text-faint); }
+.ws-mood.good { color: var(--good); } .ws-mood.warn { color: var(--warn); } .ws-mood.bad { color: var(--bad); }
+.ws-effects { display: flex; flex-wrap: wrap; gap: 2px 10px; flex: 1; min-width: 0; }
+.weather-strip .wfx { padding: 0; background: none; font-weight: 500; }
+.ws-tomorrow { font-size: 12px; color: var(--text-dim); white-space: nowrap; margin-left: auto; }
+/* place description folds to one line */
+.location .desc.clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.link-btn { background: none; border: 0; padding: 2px 0; font-size: 12px; color: var(--sand); cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+/* group chips jump to their section */
+.chip-sep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
+.chip.jump { border-color: transparent; background: var(--panel-2); font-weight: 500; }
+.chip.jump:hover { border-color: var(--line); color: var(--text); }
+.board-section { scroll-margin-top: 76px; }
+@media (max-width: 900px) {
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -14px; margin-right: -14px; padding: 0 14px 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+}
+/* chance bar instead of the five-row score table */
+.check-summary { margin-top: 12px; }
+.chance-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 13px; color: var(--text-dim); }
+.chance-head b { font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+.chance-head b.good { color: var(--good); } .chance-head b.mid { color: var(--sand); } .chance-head b.bad { color: var(--bad); }
+.chance.compact .chance-head b { font-size: 16px; }
+.chance-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin-top: 6px; background: var(--panel-3); }
+.chance.compact .chance-bar { height: 7px; }
+.chance-bar span { height: 100%; }
+.chance-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--text-dim); }
+.chance-legend .dot, .chance .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.chance-details { margin-top: 8px; }
+.chance-details summary { cursor: pointer; font-size: 12.5px; color: var(--text-faint); user-select: none; }
+.chance-details summary:hover { color: var(--text-dim); }
+.chance-details[open] summary { margin-bottom: 8px; }
+
+/* grid columns may shrink below their content (lets the chip row scroll instead of widening the page) */
+.layout > .col { min-width: 0; }
+/* narrow screens: name · mood · tomorrow on the first line, the effects on their own line */
+@media (max-width: 900px) {
+  .ws-tomorrow { order: 2; }
+  .ws-effects { order: 3; flex-basis: 100%; }
+}

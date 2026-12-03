@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ActionView } from '../../../shared/types.ts';
-import { CheckBox, Modal } from './ui.tsx';
+import { CheckSummary, Modal } from './ui.tsx';
 
 export default function ActionModal({
   action: a,
@@ -79,7 +79,7 @@ export default function ActionModal({
         )}
 
         {check ? (
-          <CheckBox check={check} />
+          <CheckSummary check={check} />
         ) : (
           <div className="box small muted">Hành động này không cần tung xúc xắc.</div>
         )}

@@ -1,6 +1,6 @@
 import type { EventView } from '../../../shared/types.ts';
 import type { Act } from './Game.tsx';
-import { Changes, CheckBox, Modal, needLabel } from './ui.tsx';
+import { Changes, CheckSummary, Modal, needLabel } from './ui.tsx';
 
 const RISK = ['', 'Nhỏ', 'Vừa', 'Nghiêm trọng', 'Thảm họa'];
 
@@ -47,7 +47,7 @@ export default function EventModal({ event: e, busy, act }: { event: EventView; 
                 ))}
               </div>
             )}
-            {c.check && c.available && <CheckBox check={c.check} compact />}
+            {c.check && c.available && <CheckSummary check={c.check} compact />}
             <div className="row" style={{ justifyContent: 'flex-end' }}>
               <button className="btn primary sm" disabled={!c.available || busy} onClick={() => act('choice', { choiceId: c.id })}>
                 {c.check ? '🎲 Chọn và tung xúc xắc' : 'Chọn'}

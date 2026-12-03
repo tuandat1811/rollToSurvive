@@ -234,6 +234,58 @@ export function CheckBox({ check, compact }: { check: CheckView; compact?: boole
   );
 }
 
+/** odds as a whole percent; a sliver that is possible never shows as 0% */
+const pct = (x: number) => (x <= 0 ? '0%' : x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`);
+
+/**
+ * The chance of an outcome at a glance: the headline success chance and one bar split
+ * into the five outcome tiers. The full score table stays one click away.
+ */
+export function ChanceBar({ check, compact }: { check: CheckView; compact?: boolean }) {
+  const o = check.odds;
+  const win = o.success + o.crit_success;
+  const tone = win >= 0.7 ? 'good' : win >= 0.4 ? 'mid' : 'bad';
+  return (
+    <div className={`chance ${compact ? 'compact' : ''}`}>
+      <div className="chance-head">
+        <span>{check.opposed ? `Thắng ${check.opposed.icon ?? ''} ${check.opposed.label}` : 'Cơ hội thành công'}</span>
+        <b className={tone}>{pct(win)}</b>
+        {check.adv > 0 && <span className="badge good">Lợi thế: 2 viên, lấy cao</span>}
+        {check.adv < 0 && <span className="badge bad">Bất lợi: 2 viên, lấy thấp</span>}
+      </div>
+      <div className="chance-bar" aria-hidden>
+        {TIER_ORDER.filter((t) => o[t] > 0).map((t) => (
+          <span key={t} className={`t-${t}`} style={{ width: `${o[t] * 100}%` }} title={`${TIER_NAMES[t]}: ${pct(o[t])}`} />
+        ))}
+      </div>
+      {!compact && (
+        <div className="chance-legend">
+          {TIER_ORDER.filter((t) => o[t] > 0).map((t) => (
+            <span key={t}>
+              <i className={`dot t-${t}`} />
+              {TIER_NAMES[t]} {pct(o[t])}
+            </span>
+          ))}
+        </div>
+      )}
+      {check.prepared && <div className="small" style={{ color: 'var(--good)', marginTop: 4 }}>⭐ {check.prepared} — được lợi thế</div>}
+    </div>
+  );
+}
+
+/** chance bar first; how it is worked out (dice, modifiers, score table) on demand */
+export function CheckSummary({ check, compact }: { check: CheckView; compact?: boolean }) {
+  return (
+    <div className="check-summary">
+      <ChanceBar check={check} compact={compact} />
+      <details className="chance-details">
+        <summary>Cách tính & bảng điểm</summary>
+        <CheckBox check={check} compact={compact} />
+      </details>
+    </div>
+  );
+}
+
 export function Changes({ changes }: { changes: Change[] }) {
   if (!changes.length) return null;
   return (

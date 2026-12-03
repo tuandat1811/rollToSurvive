@@ -7,36 +7,32 @@ const MOOD: Record<string, { label: string; cls: string }> = {
   danger: { label: 'Nguy hiểm', cls: 'bad' },
 };
 
+/** today's weather in one slim strip: name, mood, what it changes, and tomorrow */
 export default function WeatherCard({ view }: { view: GameView }) {
   const w = view.weather;
   const tomorrow = view.forecast[0];
   return (
-    <div className={`card weather-card mood-${w.mood}`}>
-      <div className="row wrap">
-        <span className="weather-icon">{w.icon}</span>
-        <div>
-          <div className="tiny faint">THỜI TIẾT HÔM NAY</div>
-          <b style={{ fontSize: 16 }}>{w.name}</b>
-        </div>
-        <span className={`badge ${MOOD[w.mood].cls}`}>{MOOD[w.mood].label}</span>
-        <div className="spacer" />
-        {tomorrow ? (
-          <span className="small muted" title={tomorrow.effects.map((e) => (e.good ? '▲ ' : '▼ ') + e.text).join('\n')}>
-            Ngày mai: {tomorrow.icon} {tomorrow.name}
-          </span>
-        ) : (
-          <span className="tiny faint" title="Quan sát bầu trời hoặc leo lên đỉnh núi để biết thời tiết ngày mai">
-            Ngày mai: chưa rõ
-          </span>
-        )}
-      </div>
-      <div className="weather-effects">
+    <div className={`weather-strip mood-${w.mood}`} title={w.desc}>
+      <span className="ws-name">
+        {w.icon} {w.name}
+      </span>
+      <span className={`ws-mood ${MOOD[w.mood].cls}`}>{MOOD[w.mood].label}</span>
+      <span className="ws-effects">
         {w.effects.map((e, i) => (
           <span key={i} className={`wfx ${e.good ? 'up' : 'down'}`}>
             {e.good ? '▲' : '▼'} {e.text}
           </span>
         ))}
-      </div>
+      </span>
+      {tomorrow ? (
+        <span className="ws-tomorrow" title={tomorrow.effects.map((e) => (e.good ? '▲ ' : '▼ ') + e.text).join('\n')}>
+          Mai: {tomorrow.icon} {tomorrow.name}
+        </span>
+      ) : (
+        <span className="ws-tomorrow faint" title="Quan sát bầu trời hoặc leo lên đỉnh núi để biết thời tiết ngày mai">
+          Mai: chưa rõ
+        </span>
+      )}
     </div>
   );
 }
