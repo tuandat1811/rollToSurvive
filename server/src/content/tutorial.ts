@@ -46,7 +46,7 @@ export function campObjective(s: GameState): ObjectiveView | undefined {
     text:
       'Trước khi làm bất cứ điều gì khác, bạn cần một chỗ trú qua đêm. Lều tạm sẽ là căn cứ: nơi ngủ an toàn, cất đồ vào kho và xây thêm công trình.',
     steps: [
-      { label: `Thu thập vật liệu (Sinh tồn → “Thu thập vật liệu”)`, done: ready },
+      { label: `Thu thập vật liệu một lần (Sinh tồn → “Thu thập vật liệu”) — đủ cho lều tạm`, done: ready },
       ...mats,
       { label: `Dựng lều tạm (Căn cứ → “Xây Lều tạm”) — căn cứ đặt tại ${regionName(s.location)}`, done: false },
     ],
@@ -76,4 +76,23 @@ export function forceCamp(ctx: Ctx) {
   ctx.vital('energy', -8, 'Dựng lều trong bóng tối');
   ctx.change('bad', `⛺ Trời tối, bạn dựng vội một lều tạm sơ sài tại ${regionName(s.location)} (độ bền 35%)`);
   ctx.journal(`Trời tối, dựng vội một lều tạm sơ sài tại ${regionName(s.location)}. Đây sẽ là căn cứ.`, 'milestone');
+}
+
+/**
+ * Day 1 should not drag: while the camp tutorial runs, a gathering trip always brings
+ * back at least what the lean-to needs (topping up whatever the roll fell short of),
+ * so the very first action leaves the player ready to build.
+ */
+export function topUpCampMaterials(ctx: Ctx) {
+  const s = ctx.s;
+  if (!campTutorial(s)) return;
+  let added = false;
+  for (const m of leanTo().inputs) {
+    const missing = m.qty - countBoth(s, m.id);
+    if (missing > 0) {
+      ctx.addItem(m.id, missing);
+      added = true;
+    }
+  }
+  if (added) ctx.say('Bạn gom thêm cành khô, lá và dây quanh đó — đủ vật liệu cho một chiếc lều tạm.');
 }

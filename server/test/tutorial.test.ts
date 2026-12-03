@@ -66,6 +66,31 @@ describe('day-1 camp tutorial', () => {
     expect(s.history.length).toBe(before);
   });
 
+  it('one gathering trip is always enough for the lean-to, whatever the roll', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      let s = newGame('T', ATTRS, 2000 + seed);
+      s = performAction(s, 'gather').state;
+      s.pending = null;
+      expect(enough(s), `seed ${seed}`).toBe(true);
+      expect(s.slot).toBe(1); // the morning was the only slot spent
+      const lean = buildView('t', s).actions.find((x) => x.key === 'build:lean_to')!;
+      expect(lean.available).toBe(true);
+    }
+  });
+
+  it('once the tutorial is over, gathering yields only what it rolls', () => {
+    const s = newGame('T', ATTRS, 7);
+    delete s.flags.tutorial;
+    s.inventory = s.inventory.filter((x) => !['wood', 'palm', 'fiber'].includes(x.id));
+    s.vitals.energy = 100;
+    let short = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const r = performAction({ ...structuredClone(s), seed: s.seed + seed } as typeof s, 'gather').state;
+      if (!enough(r)) short++;
+    }
+    expect(short).toBeGreaterThan(0);
+  });
+
   it('balance: gathering at the beach builds the camp before nightfall in most runs', () => {
     let built = 0;
     const N = 200;

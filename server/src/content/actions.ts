@@ -33,7 +33,7 @@ import { OBJECT_DEFS, objectsAt } from './objects.js';
 import { LOCATION_STATES, locationAccessible, locationState } from './locationStates.js';
 import { PREPS, PREP_BY_TAG, prepFlag } from './prep.js';
 import { DATA_ACTIONS } from './data/loader.js';
-import { campTutorial, completeCamp } from './tutorial.js';
+import { campTutorial, completeCamp, topUpCampMaterials } from './tutorial.js';
 import { EXPEDITIONS, EXPEDITION_BY_ID, resolveStep, runsFlag } from './expeditions.js';
 
 export type ActionGroup = 'survival' | 'explore' | 'food' | 'craft' | 'base' | 'medical' | 'escape' | 'travel';
@@ -388,6 +388,8 @@ const actions: ActionDef[] = [
       }
       if (axe) ctx.useTool('axe');
       if (r === 'jungle' || r === 'coast') deplete(s, r, 'wood', 10);
+      // day 1: one gathering trip is always enough for the lean-to
+      topUpCampMaterials(ctx);
       if (tier === 'crit_failure') {
         ctx.say('Một cành cây gãy đập trúng người bạn.');
         ctx.addCondition('injury', 1);

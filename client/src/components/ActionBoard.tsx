@@ -14,7 +14,8 @@ export function ActionCard({ a, onPick }: { a: ActionView; onPick: (a: ActionVie
       {a.hint && <div className="hint">{a.hint}</div>}
       {!a.available && <div className="reason">⛔ {a.reasons[0]}</div>}
       <MetaLine slots={a.slots} energy={a.energy} check={a.check}>
-        {a.materials.length > 0 && <span className={a.materials.every((m) => m.have >= m.qty) ? '' : 'bad'}>Cần vật liệu</span>}
+        {a.materials.length > 0 &&
+          (a.materials.every((m) => m.have >= m.qty) ? <span>Đủ vật liệu</span> : <span className="bad">Thiếu vật liệu</span>)}
         {a.untrained && (
           <span className="warn" title="Có thể thử, nhưng kiểm tra -5 và có thể thất bại thảm hại">
             Chưa thành thạo

@@ -228,7 +228,7 @@ const SLIDES: Slide[] = [
         <p className="narr">Đêm đầu tiên trên đảo sẽ rất khắc nghiệt nếu không có chỗ trú. Trước khi làm gì khác, hãy dựng một căn cứ.</p>
         <ul className="guide-list">
           <li>
-            <b>Thu thập</b> ở Bãi biển để có <b>gỗ, lá cọ và xơ dừa</b>.
+            <b>Thu thập</b> ở Bãi biển để có <b>gỗ, lá cọ và xơ dừa</b> — một lần là đủ.
           </li>
           <li>
             Đủ vật liệu thì chọn <b>Dựng lều tạm</b> — nơi đó trở thành căn cứ của bạn.
