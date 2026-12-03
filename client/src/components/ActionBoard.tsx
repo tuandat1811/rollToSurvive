@@ -29,9 +29,31 @@ export function ActionCard({ a, onPick }: { a: ActionView; onPick: (a: ActionVie
   );
 }
 
+/** the player's choice to also list actions they can't do yet (default: hidden, remembered per browser) */
+const SHOW_LOCKED_KEY = 'rts.showLocked';
+function readShowLocked(): boolean {
+  try {
+    return localStorage.getItem(SHOW_LOCKED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function writeShowLocked(on: boolean) {
+  try {
+    if (on) localStorage.setItem(SHOW_LOCKED_KEY, '1');
+    else localStorage.removeItem(SHOW_LOCKED_KEY);
+  } catch {
+    /* storage unavailable: the choice just isn't remembered */
+  }
+}
+
 export default function ActionBoard({ view, onPick }: { view: GameView; onPick: (a: ActionView) => void }) {
   const [group, setGroup] = useState<string>('all');
-  const [showLocked, setShowLocked] = useState(true);
+  const [showLocked, setShowLockedState] = useState(readShowLocked);
+  const setShowLocked = (on: boolean) => {
+    setShowLockedState(on);
+    writeShowLocked(on);
+  };
 
   const groups = useMemo(() => {
     const m = new Map<string, { name: string; items: ActionView[] }>();
