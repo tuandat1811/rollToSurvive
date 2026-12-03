@@ -122,7 +122,7 @@ export default function MapPanel({ view, onTravel }: { view: GameView; onTravel:
 
       <div className="card region-info" style={{ background: 'var(--bg-2)' }}>
         <div className="row">
-          <h3 style={{ fontSize: 17 }}>
+          <h3 style={{ fontSize: 'var(--fs-md)' }}>
             {r.discovery === 'clued' ? '❔' : r.icon} {r.name}
           </h3>
           <div className="spacer" />

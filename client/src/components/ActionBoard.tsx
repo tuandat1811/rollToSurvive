@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ActionView, GameView } from '../../../shared/types.ts';
-import { needLabel } from './ui.tsx';
+import { MetaLine } from './ui.tsx';
 
 const GROUP_ORDER = ['survival', 'food', 'explore', 'travel', 'craft', 'base', 'medical', 'escape'];
 
@@ -13,17 +13,14 @@ export function ActionCard({ a, onPick }: { a: ActionView; onPick: (a: ActionVie
       </div>
       {a.hint && <div className="hint">{a.hint}</div>}
       {!a.available && <div className="reason">⛔ {a.reasons[0]}</div>}
-      <div className="meta">
-        {a.slots > 0 ? <span className="badge time">⏱ {a.slots} buổi</span> : <span className="badge free">⏱ Nhanh</span>}
-        {a.energy > 0 && <span className="badge energy">⚡ {a.energy}</span>}
-        {a.check && (
-          <span className="badge dice" title={`${a.check.attrName}${a.check.skillName ? ' + ' + a.check.skillName : ''} · DC ${a.check.dc}`}>
-            🎲 {needLabel(a.check)}
+      <MetaLine slots={a.slots} energy={a.energy} check={a.check}>
+        {a.materials.length > 0 && <span className={a.materials.every((m) => m.have >= m.qty) ? '' : 'bad'}>Cần vật liệu</span>}
+        {a.untrained && (
+          <span className="warn" title="Có thể thử, nhưng kiểm tra -5 và có thể thất bại thảm hại">
+            Chưa thành thạo
           </span>
         )}
-        {a.materials.length > 0 && <span className={`badge ${a.materials.every((m) => m.have >= m.qty) ? '' : 'bad'}`}>🧰 vật liệu</span>}
-        {a.untrained && <span className="badge warn" title="Có thể thử, nhưng kiểm tra -5 và có thể thất bại thảm hại">⚠️ Chưa thành thạo</span>}
-      </div>
+      </MetaLine>
     </button>
   );
 }
@@ -166,10 +163,10 @@ export default function ActionBoard({ view, onPick }: { view: GameView; onPick: 
       <div className="card board">
         <div className="chips" role="toolbar" aria-label="Lọc hành động">
           <button className={`chip ${mode === 'all' ? 'on' : ''}`} onClick={() => setMode('all')}>
-            📋 Tất cả <span className="n">{availCount}</span>
+            Tất cả <span className="n">{availCount}</span>
           </button>
           <button className={`chip ${mode === 'suggest' ? 'on' : ''}`} onClick={() => setMode('suggest')}>
-            ⭐ Đề xuất
+            Đề xuất
           </button>
           <span className="chip-sep" aria-hidden />
           {sections.map((g) => (

@@ -54,6 +54,71 @@ export function needLabel(c: CheckView): string {
   return `${c.dice === 2 ? '2d20' : 'd20'} ≥ ${c.successFace}`;
 }
 
+/** small monochrome icons for time, energy and dice: they take the text colour, unlike emoji */
+export function Glyph({ name }: { name: 'time' | 'energy' | 'dice' }) {
+  const p = { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
+  if (name === 'time')
+    return (
+      <svg {...p}>
+        <circle cx="8" cy="8" r="6.2" />
+        <path d="M8 4.6V8l2.3 1.6" />
+      </svg>
+    );
+  if (name === 'energy')
+    return (
+      <svg {...p}>
+        <path d="M9.2 1.6 3.6 9h4.2l-1 5.4L12.4 7H8.2z" />
+      </svg>
+    );
+  return (
+    <svg {...p}>
+      <path d="M8 1.6 13.6 4.8v6.4L8 14.4 2.4 11.2V4.8z" />
+      <path d="M8 5.2 10.5 9.6H5.5z" />
+    </svg>
+  );
+}
+
+/** what an action or a choice costs and what it rolls, as one quiet line */
+export function MetaLine({
+  slots,
+  energy,
+  check,
+  long,
+  noRoll,
+  children,
+}: {
+  slots: number;
+  energy: number;
+  check?: CheckView;
+  /** spelled out ("Tốn 1 buổi", "8 năng lượng") for dialogs */
+  long?: boolean;
+  /** say so when there is nothing to roll */
+  noRoll?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="meta-line">
+      <span className={slots > 0 ? '' : 'quick'}>
+        <Glyph name="time" /> {slots > 0 ? `${long ? 'Tốn ' : ''}${slots} buổi` : long ? 'Không tốn buổi' : 'Nhanh'}
+      </span>
+      {energy > 0 && (
+        <span>
+          <Glyph name="energy" /> {energy}
+          {long ? ' năng lượng' : ''}
+        </span>
+      )}
+      {check ? (
+        <span title={`${check.attrName}${check.skillName ? ' + ' + check.skillName : ''} · DC ${check.dc}`}>
+          <Glyph name="dice" /> {needLabel(check)}
+        </span>
+      ) : (
+        noRoll && <span className="faint">Không tung xúc xắc</span>
+      )}
+      {children}
+    </div>
+  );
+}
+
 export function diceText(dice: number, adv: number): string {
   if (dice <= 1) return '1 viên d20';
   return adv > 0 ? '2 viên d20, lấy viên CAO hơn (lợi thế)' : '2 viên d20, lấy viên THẤP hơn (bất lợi)';

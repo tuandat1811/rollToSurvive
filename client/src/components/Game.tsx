@@ -113,10 +113,10 @@ export default function Game({ initial, onExit, onNew }: { initial: GameView; on
           <div className="tabs">
             {(
               [
-                ['map', '🗺️ Bản đồ'],
-                ['inv', '🎒 Hành trang'],
-                ['base', '⛺ Căn cứ'],
-                ['journal', '📓 Nhật ký'],
+                ['map', 'Bản đồ'],
+                ['inv', 'Hành trang'],
+                ['base', 'Căn cứ'],
+                ['journal', 'Nhật ký'],
               ] as [SideTab, string][]
             ).map(([k, label]) => (
               <button key={k} className={side === k ? 'on' : ''} onClick={() => pickSide(k)}>

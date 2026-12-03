@@ -87,8 +87,8 @@ export default function ResultModal({ result, onClose }: { result: TurnResult; o
                     vs={roll.opp ? `${roll.opp.icon ?? ''} ${roll.opp.label} ${roll.opp.total}` : undefined}
                   />
                 </div>
-                <div className="row" style={{ justifyContent: 'center', marginTop: 8, fontSize: 15 }}>
-                  Tổng <b style={{ fontSize: 22, fontFamily: 'var(--serif)' }}>{roll.total}</b> so với {roll.opp ? `${roll.opp.label}` : 'DC'} <b>{roll.dc}</b>
+                <div className="row" style={{ justifyContent: 'center', marginTop: 8, fontSize: 'var(--fs-md)' }}>
+                  Tổng <b style={{ fontSize: 'var(--fs-lg)', fontFamily: 'var(--serif)' }}>{roll.total}</b> so với {roll.opp ? `${roll.opp.label}` : 'DC'} <b>{roll.dc}</b>
                   {roll.natural === 20 && <span className="badge dice">Natural 20!</span>}
                   {roll.natural === 1 && <span className="badge bad">Natural 1!</span>}
                 </div>

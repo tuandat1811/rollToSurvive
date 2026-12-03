@@ -1,6 +1,6 @@
 import type { EventView } from '../../../shared/types.ts';
 import type { Act } from './Game.tsx';
-import { Changes, CheckSummary, Modal, needLabel } from './ui.tsx';
+import { Changes, CheckSummary, MetaLine, Modal } from './ui.tsx';
 
 const RISK = ['', 'Nhỏ', 'Vừa', 'Nghiêm trọng', 'Thảm họa'];
 
@@ -32,11 +32,8 @@ export default function EventModal({ event: e, busy, act }: { event: EventView; 
           <div key={c.id} className={`choice ${c.available ? '' : 'off'}`}>
             <div className="t">
               {c.icon} {c.label}
-              <span className="spacer" />
-              {c.slots > 0 ? <span className="badge time">⏱ {c.slots} buổi</span> : <span className="badge free">⏱ Nhanh</span>}
-              {c.energy > 0 && <span className="badge energy">⚡ {c.energy}</span>}
-              {c.check ? <span className="badge dice">🎲 {needLabel(c.check)}</span> : <span className="badge">Không tung xúc xắc</span>}
             </div>
+            <MetaLine slots={c.slots} energy={c.energy} check={c.check} noRoll />
             {c.desc && <div className="small muted">{c.desc}</div>}
             {c.reqs.length > 0 && (
               <div className="small">

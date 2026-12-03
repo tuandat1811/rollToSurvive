@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ActionView } from '../../../shared/types.ts';
-import { CheckSummary, Modal } from './ui.tsx';
+import { CheckSummary, MetaLine, Modal } from './ui.tsx';
 
 export default function ActionModal({
   action: a,
@@ -23,12 +23,16 @@ export default function ActionModal({
         <span className="big">{a.icon}</span>
         <div>
           <h2>{a.name}</h2>
-          <div className="row wrap" style={{ marginTop: 6 }}>
-            <span className="badge">{a.groupName}</span>
-            {a.slots > 0 ? <span className="badge time">⏱ Tốn {a.slots} buổi</span> : <span className="badge free">⏱ Không tốn buổi</span>}
-            {a.energy > 0 && <span className="badge energy">⚡ {a.energy} năng lượng</span>}
-            {a.tier && <span className="badge" title="Bậc tiến trình của hành động (1 cơ bản → 3 nâng cao)">Bậc {a.tier}</span>}
-            {a.untrained && <span className="badge warn">⚠️ Chưa thành thạo (-5)</span>}
+          <div style={{ marginTop: 4 }}>
+            <MetaLine slots={a.slots} energy={a.energy} long>
+              <span className="faint">{a.groupName}</span>
+              {a.tier && (
+                <span className="faint" title="Bậc tiến trình của hành động (1 cơ bản → 3 nâng cao)">
+                  Bậc {a.tier}
+                </span>
+              )}
+              {a.untrained && <span className="warn">Chưa thành thạo (-5)</span>}
+            </MetaLine>
           </div>
         </div>
       </div>

@@ -27,7 +27,7 @@ export default function EscapeModal({ view, busy, act }: { view: GameView; busy:
           <div className="seg" />
           <div className="stop" title="Đất liền">🏁</div>
         </div>
-        <h3 style={{ fontSize: 18 }}>
+        <h3 style={{ fontSize: 'var(--fs-md)' }}>
           Chặng {e.stage + 1}: {st.name}
         </h3>
         <p className="muted">{st.desc}</p>
